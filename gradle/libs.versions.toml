@@ -40,6 +40,9 @@ rangVikalp = "1.0.0-beta1"
 # Compose Material Navigation (replacement for accompanist-navigation-material)
 composeMaterialNavigation = "1.11.3"
 
+# Rich text editor (multiplatform — KMP-friendly, fits the Phase 4 direction)
+richeditorCompose = "1.0.0-rc14"
+
 # Accompanist (permissions is the only remaining piece)
 accompanist = "0.37.3"
 
@@ -86,6 +89,7 @@ koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", ver
 
 # Coroutines
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 
 # Image / Drawing
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
@@ -99,6 +103,9 @@ gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 
 # Compose Material Navigation (modal bottom sheets in nav graph — replaces accompanist-navigation-material)
 androidx-compose-material-navigation = { module = "androidx.compose.material:material-navigation", version.ref = "composeMaterialNavigation" }
+
+# Compose Rich Editor (markdown / html / styled text — multiplatform)
+richeditor-compose = { module = "com.mohamedrejeb.richeditor:richeditor-compose", version.ref = "richeditorCompose" }
 
 # Accompanist
 accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanist" }

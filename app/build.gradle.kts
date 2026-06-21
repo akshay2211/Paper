@@ -121,6 +121,9 @@ dependencies {
     // Coil
     implementation(libs.coil.compose)
 
+    // Rich text editor
+    implementation(libs.richeditor.compose)
+
     // Drawbox
     implementation(libs.drawbox)
 

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,12 +23,19 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalTextInputService
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import com.mohamedrejeb.richeditor.model.RichTextState
+import com.mohamedrejeb.richeditor.model.rememberRichTextState
+import com.mohamedrejeb.richeditor.ui.BasicRichTextEditor
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.rememberAsyncImagePainter
@@ -53,28 +59,34 @@ fun NoteScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
     val noteViewModel = koinViewModel<NoteViewModel>()
     val uiState by noteViewModel.uiState.collectAsState()
     val context = LocalContext.current
-    val description = remember { mutableStateOf(TextFieldValue()) }
+    val descriptionState = rememberRichTextState()
+    var lastLoadedNoteId by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(uiState) {
-        uiState.note.let {
-            description.value = TextFieldValue(
-                annotatedString = AnnotatedString(it.note.description),
-                TextRange(it.note.description.length)
-            )
+    // Load the note body only when the active note changes — re-keying on `uiState`
+    // would clobber unsaved edits every time the VM re-emits.
+    LaunchedEffect(uiState.note.note.noteId) {
+        if (lastLoadedNoteId != uiState.note.note.noteId) {
+            descriptionState.setMarkdown(uiState.note.note.description)
+            lastLoadedNoteId = uiState.note.note.noteId
         }
     }
+
+    fun currentBody() = descriptionState.toMarkdown().trim()
+    fun currentBodyIsEmpty() = descriptionState.annotatedString.text.isBlank()
+
     fun saveAndExit(note: NoteWithDoodleAndImage) {
-        if (note.note.description != description.value.text.trim()) {
-            note.note.description = description.value.text.trim()
+        val body = currentBody()
+        if (note.note.description != body) {
+            note.note.description = body
             noteViewModel.onEvent(NoteEvent.SaveNote(note.note))
         }
-        if (description.value.text.isEmpty() && note.doodleList.isEmpty() && note.imageList.isEmpty()) {
+        if (currentBodyIsEmpty() && note.doodleList.isEmpty() && note.imageList.isEmpty()) {
             noteViewModel.onEvent(NoteEvent.DeleteNote(note.note))
         }
     }
 
     NoteScreen(
-        uiState, description, { saveAndExit(uiState.note) },
+        uiState, descriptionState, { saveAndExit(uiState.note) },
         {   //delete
             noteViewModel.onEvent(NoteEvent.DeleteNote(uiState.note.note))
             Toast.makeText(context, R.string.note_removed, Toast.LENGTH_LONG).show()
@@ -91,7 +103,7 @@ fun NoteScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
 @Composable
 fun NoteScreen(
     uiState: NoteUiState,
-    description: MutableState<TextFieldValue>,
+    descriptionState: RichTextState,
     save: () -> Unit,
     delete: () -> Unit,
     selection: (id: Int) -> Unit,
@@ -134,7 +146,7 @@ fun NoteScreen(
             val pv = paddingValues.calculateBottomPadding()
             Column(
                 modifier = Modifier
-                    .padding(0.dp, 0.dp, 0.dp, if (pv > 45.dp) pv - 45.dp else pv)
+                    .padding(paddingValues)
                     .fillMaxSize()
             ) {
                 val data = uiState.note.getUriList()
@@ -161,11 +173,10 @@ fun NoteScreen(
                     }
                 }
 
-                BasicTextField(
-                    value = description.value,
-                    onValueChange = { tx ->
-                        description.value = tx
-                    },
+                RichEditorToolbar(descriptionState)
+
+                BasicRichTextEditor(
+                    state = descriptionState,
                     textStyle = noteFont,
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     modifier = Modifier
@@ -229,6 +240,95 @@ fun NotesTopBar(backPress: () -> Unit, save: () -> Unit, showDialog: () -> Unit)
     )
 }
 
+
+private val BoldStyle = SpanStyle(fontWeight = FontWeight.Bold)
+private val ItalicStyle = SpanStyle(fontStyle = FontStyle.Italic)
+private val UnderlineStyle = SpanStyle(textDecoration = TextDecoration.Underline)
+private val StrikeStyle = SpanStyle(textDecoration = TextDecoration.LineThrough)
+private val H1Style = SpanStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold)
+private val H2Style = SpanStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold)
+
+@Composable
+private fun RichEditorToolbar(state: RichTextState) {
+    val current = state.currentSpanStyle
+    val isBold = current.fontWeight == FontWeight.Bold
+    val isItalic = current.fontStyle == FontStyle.Italic
+    val isUnderline = current.textDecoration?.contains(TextDecoration.Underline) == true
+    val isStrike = current.textDecoration?.contains(TextDecoration.LineThrough) == true
+    val isH1 = current.fontSize == H1Style.fontSize
+    val isH2 = current.fontSize == H2Style.fontSize
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ToolbarButton("B", isBold) { state.toggleSpanStyle(BoldStyle) }
+        ToolbarButton("I", isItalic, fontStyle = FontStyle.Italic) {
+            state.toggleSpanStyle(ItalicStyle)
+        }
+        ToolbarButton("U", isUnderline, decoration = TextDecoration.Underline) {
+            state.toggleSpanStyle(UnderlineStyle)
+        }
+        ToolbarButton("S", isStrike, decoration = TextDecoration.LineThrough) {
+            state.toggleSpanStyle(StrikeStyle)
+        }
+        ToolbarDivider()
+        ToolbarButton("H1", isH1) { state.toggleSpanStyle(H1Style) }
+        ToolbarButton("H2", isH2) { state.toggleSpanStyle(H2Style) }
+        ToolbarDivider()
+        ToolbarButton("•", state.isUnorderedList) { state.toggleUnorderedList() }
+        ToolbarButton("1.", state.isOrderedList) { state.toggleOrderedList() }
+        ToolbarDivider()
+        ToolbarButton("</>", state.isCodeSpan) { state.toggleCodeSpan() }
+    }
+}
+
+@Composable
+private fun ToolbarButton(
+    label: String,
+    active: Boolean,
+    fontStyle: FontStyle = FontStyle.Normal,
+    decoration: TextDecoration? = null,
+    onClick: () -> Unit,
+) {
+    val container =
+        if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+        else MaterialTheme.colorScheme.surface
+    Box(
+        modifier = Modifier
+            .padding(horizontal = 2.dp)
+            .clip(CircleShape)
+            .background(container)
+            .clickable(onClick = onClick)
+            .defaultMinSize(minWidth = 36.dp, minHeight = 32.dp)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontStyle = fontStyle,
+                textDecoration = decoration,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun ToolbarDivider() {
+    Box(
+        modifier = Modifier
+            .padding(horizontal = 6.dp)
+            .height(20.dp)
+            .width(1.dp)
+            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+    )
+}
 
 @Composable
 fun NotesBottomBar(note: Note, onClick: () -> Unit) {
