@@ -15,3 +15,12 @@
 .cxx
 local.properties
 /.idea/
+/domain/build/
+/data/build/
+/core/ui/build/
+/core/designsystem/build/
+/build-logic/convention/build/
+/feature/home/build/
+/feature/note/build/
+/feature/search/build/
+/feature/settings/build/

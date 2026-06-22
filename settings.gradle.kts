@@ -1,4 +1,5 @@
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         gradlePluginPortal()
         google()
@@ -13,4 +14,13 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Paper"
+
 include(":app")
+include(":domain")
+include(":data")
+include(":core:designsystem")
+include(":core:ui")
+include(":feature:home")
+include(":feature:search")
+include(":feature:settings")
+include(":feature:note")
