@@ -5,6 +5,9 @@
 [![](https://img.shields.io/badge/APK-1.0.0-black?style=flat-square&logo=googleplay)](https://play.google.com/store/apps/details?id=io.ak1.paper)
 [![Android Arsenal](https://img.shields.io/badge/Android%20Arsenal-Paper-green.svg?style=flat-square)](https://android-arsenal.com/details/3/8296)
 
+> [!TIP]
+> **New from the author** — [**Foyer**](https://github.com/akshay2211/Foyer), a quiet, text-first Android launcher with a fully on-device AI assistant. Open source (GPL-3.0) and free on [Google Play](https://play.google.com/store/apps/details?id=com.foyerlauncher.foyer).
+
 A minimal notes application in [Jetpack Compose](https://developer.android.com/jetpack/compose) with [MVVM architecture](https://developer.android.com/jetpack/guide).
 Built with components like DataStore, Coroutines, ViewModel, Flow-State, Room, Navigation-Compose, Coil, koin etc.
 
