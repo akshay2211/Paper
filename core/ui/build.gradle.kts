@@ -1,15 +1,36 @@
 plugins {
-    id("paper.android.lib")
-    id("paper.android.compose")
+    id("paper.kmp.lib")
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.compose.multiplatform)
 }
 
 android {
     namespace = "io.ak1.paper.core.ui"
 }
 
-dependencies {
-    api(project(":core:designsystem"))
-    api(project(":domain"))
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "io.ak1.paper.core.ui.generated.resources"
+}
 
-    implementation(libs.coil.compose)
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":domain"))
+            api(project(":core:designsystem"))
+
+            implementation(compose.runtime)
+            implementation(compose.foundation)
+            implementation(compose.material3)
+            implementation(compose.ui)
+            // api: PaperIconButton/CustomAlertDialog expose DrawableResource/StringResource,
+            // and consumers reference the generated public Res class.
+            api(compose.components.resources)
+
+            implementation(libs.coil.compose)
+        }
+        androidMain.dependencies {
+            implementation(libs.coil.network.okhttp)
+        }
+    }
 }

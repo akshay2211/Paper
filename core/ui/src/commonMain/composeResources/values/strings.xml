@@ -1,4 +1,5 @@
 <resources>
+    <string name="app_name">Paper</string>
     <string name="image_desc">image</string>
     <string name="deletion_confirmation">Remove saved note</string>
     <string name="deletion_confirmation_doodle">Remove saved doodle</string>

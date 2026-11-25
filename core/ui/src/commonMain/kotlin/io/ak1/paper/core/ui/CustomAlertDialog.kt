@@ -1,6 +1,5 @@
 package io.ak1.paper.core.ui
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -9,12 +8,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun CustomAlertDialog(
-    @StringRes titleId: Int,
+    title: StringResource,
     showDialog: Boolean,
     setShowDialog: (Boolean) -> Unit,
     callback: () -> Unit,
@@ -24,7 +24,7 @@ fun CustomAlertDialog(
         onDismissRequest = { setShowDialog(false) },
         title = {
             Text(
-                text = stringResource(id = titleId),
+                text = stringResource(title),
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -39,10 +39,7 @@ fun CustomAlertDialog(
                 },
                 modifier = Modifier.padding(8.dp, 0.dp),
             ) {
-                Text(
-                    text = stringResource(id = android.R.string.ok),
-                    style = MaterialTheme.typography.labelMedium,
-                )
+                Text(text = "OK", style = MaterialTheme.typography.labelMedium)
             }
         },
         dismissButton = {
@@ -50,10 +47,7 @@ fun CustomAlertDialog(
                 onClick = { setShowDialog(false) },
                 modifier = Modifier.padding(8.dp),
             ) {
-                Text(
-                    text = stringResource(id = android.R.string.cancel),
-                    style = MaterialTheme.typography.labelMedium,
-                )
+                Text(text = "Cancel", style = MaterialTheme.typography.labelMedium)
             }
         },
     )
