@@ -1,33 +1,35 @@
+@file:OptIn(ExperimentalUuidApi::class, ExperimentalTime::class)
+
 package io.ak1.paper.data.entity
 
-import android.os.Parcelable
 import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
-import kotlinx.parcelize.IgnoredOnParcel
-import kotlinx.parcelize.Parcelize
-import java.util.UUID
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
-@Parcelize
-open class ParentEntity : Parcelable {
-    @IgnoredOnParcel var createdOn: Long = System.currentTimeMillis()
-    @IgnoredOnParcel var updatedOn: Long = System.currentTimeMillis()
+private fun newId(): String = Uuid.random().toString()
+private fun now(): Long = Clock.System.now().toEpochMilliseconds()
+
+open class ParentEntity {
+    var createdOn: Long = now()
+    var updatedOn: Long = now()
 }
 
-@Parcelize
 @Entity(tableName = "notes_table", indices = [Index(value = ["noteId"], unique = true)])
 data class NoteEntity(
     var folderId: String,
     var description: String,
 ) : ParentEntity() {
     @PrimaryKey
-    var noteId: String = UUID.randomUUID().toString()
+    var noteId: String = newId()
 }
 
-@Parcelize
 @Entity(tableName = "doodle_table", indices = [Index(value = ["doodleid"], unique = true)])
 data class DoodleEntity(
     var attachedNoteId: String,
@@ -36,10 +38,9 @@ data class DoodleEntity(
     @ColumnInfo(defaultValue = "") var uri: String,
 ) : ParentEntity() {
     @PrimaryKey
-    var doodleid: String = UUID.randomUUID().toString()
+    var doodleid: String = newId()
 }
 
-@Parcelize
 @Entity(tableName = "image_table", indices = [Index(value = ["imageId"], unique = true)])
 data class ImageEntity(
     var attachedNoteId: String,
@@ -48,16 +49,15 @@ data class ImageEntity(
     @ColumnInfo(defaultValue = "") var uri: String,
 ) : ParentEntity() {
     @PrimaryKey
-    var imageId: String = UUID.randomUUID().toString()
+    var imageId: String = newId()
 }
 
-@Parcelize
 @Entity(tableName = "folder_table", indices = [Index(value = ["id"], unique = true)])
 data class FolderEntity(
     var name: String,
-) : Parcelable {
+) {
     @PrimaryKey
-    var id: String = UUID.randomUUID().toString()
+    var id: String = newId()
 }
 
 data class NoteWithRelations(

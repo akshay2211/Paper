@@ -1,10 +1,13 @@
+@file:OptIn(ExperimentalUuidApi::class)
+
 package io.ak1.paper.data.repository
 
 import io.ak1.paper.domain.model.ClickableUri
 import io.ak1.paper.domain.model.ImageChooserType
 import io.ak1.paper.domain.repository.LocalRepository
 import kotlinx.coroutines.flow.MutableStateFlow
-import java.util.UUID
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 class LocalRepositoryImpl : LocalRepository {
 
@@ -13,12 +16,12 @@ class LocalRepositoryImpl : LocalRepository {
         this.currentNote.value = currentNote
     }
 
-    override val currentDoodleId = MutableStateFlow(UUID.randomUUID().toString())
+    override val currentDoodleId = MutableStateFlow(Uuid.random().toString())
     override suspend fun saveCurrentDoodleId(currentDoodleId: String) {
         this.currentDoodleId.value = currentDoodleId
     }
 
-    override val currentImageId = MutableStateFlow(UUID.randomUUID().toString())
+    override val currentImageId = MutableStateFlow(Uuid.random().toString())
     override suspend fun saveCurrentImageId(currentImageId: String) {
         this.currentImageId.value = currentImageId
     }
