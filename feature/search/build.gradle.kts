@@ -1,5 +1,5 @@
 plugins {
-    id("paper.feature")
+    id("paper.kmp.feature")
 }
 
 android {

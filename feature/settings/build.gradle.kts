@@ -1,12 +1,7 @@
 plugins {
-    id("paper.feature")
+    id("paper.kmp.feature")
 }
 
 android {
     namespace = "io.ak1.paper.feature.settings"
-}
-
-dependencies {
-    implementation(project(":data"))
-    implementation(libs.androidx.datastore.preferences)
 }

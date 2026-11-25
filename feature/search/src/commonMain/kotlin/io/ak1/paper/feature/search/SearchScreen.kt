@@ -26,15 +26,16 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
-import androidx.navigation.NavController
 import io.ak1.paper.core.ui.Destinations
 import io.ak1.paper.core.ui.NotesListComponent
 import io.ak1.paper.core.ui.PaperIconButton
-import io.ak1.paper.core.ui.R
+import io.ak1.paper.core.ui.generated.resources.Res
+import io.ak1.paper.core.ui.generated.resources.ic_back
+import io.ak1.paper.core.ui.generated.resources.ic_x
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun SearchScreen(navController: NavController) {
+fun SearchScreen(navigateTo: (String) -> Unit, navigateUp: () -> Unit) {
     val viewModel = koinViewModel<SearchViewModel>()
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
@@ -43,7 +44,7 @@ fun SearchScreen(navController: NavController) {
     val scrollState = rememberLazyListState()
     val results by viewModel.results.collectAsState()
 
-    LaunchedEffect(navController) {
+    LaunchedEffect(Unit) {
         focus.value = true
         keyboard?.show()
         focusRequester.requestFocus()
@@ -60,11 +61,11 @@ fun SearchScreen(navController: NavController) {
                 },
                 placeholder = { Text(text = "Search", style = MaterialTheme.typography.headlineSmall) },
                 leadingIcon = {
-                    PaperIconButton(id = R.drawable.ic_back) { navController.navigateUp() }
+                    PaperIconButton(icon = Res.drawable.ic_back) { navigateUp() }
                 },
                 trailingIcon = {
                     if (query.value.isNotEmpty()) {
-                        PaperIconButton(id = R.drawable.ic_x) {
+                        PaperIconButton(icon = Res.drawable.ic_x) {
                             query.value = ""
                             viewModel.onEvent(SearchEvent.SetQuery(""))
                         }
@@ -82,7 +83,7 @@ fun SearchScreen(navController: NavController) {
                             focus.value = focusState.isFocused
                             if (!focusState.isFocused && focus.value) {
                                 keyboard?.hide()
-                                navController.navigateUp()
+                                navigateUp()
                             }
                         }
                     },
@@ -105,7 +106,7 @@ fun SearchScreen(navController: NavController) {
             onClick = {
                 focus.value = false
                 viewModel.onEvent(SearchEvent.OpenNote(it.note.noteId))
-                navController.navigate(Destinations.NOTE_ROUTE)
+                navigateTo(Destinations.NOTE_ROUTE)
             },
         )
     }

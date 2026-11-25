@@ -1,11 +1,7 @@
 plugins {
-    id("paper.feature")
+    id("paper.kmp.feature")
 }
 
 android {
     namespace = "io.ak1.paper.feature.home"
-}
-
-dependencies {
-    implementation(libs.rang.vikalp)
 }

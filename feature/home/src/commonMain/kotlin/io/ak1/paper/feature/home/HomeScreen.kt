@@ -16,19 +16,23 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import io.ak1.paper.core.designsystem.colorArray
 import io.ak1.paper.core.ui.Destinations
 import io.ak1.paper.core.ui.NotesListComponent
 import io.ak1.paper.core.ui.PaperIconButton
-import io.ak1.paper.core.ui.R
-import io.ak1.rangvikalp.colorArray
+import io.ak1.paper.core.ui.generated.resources.Res
+import io.ak1.paper.core.ui.generated.resources.app_name
+import io.ak1.paper.core.ui.generated.resources.ic_feather
+import io.ak1.paper.core.ui.generated.resources.ic_more
+import io.ak1.paper.core.ui.generated.resources.ic_search
+import io.ak1.paper.core.ui.generated.resources.lavishly_yours_regular
+import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -41,10 +45,7 @@ fun HomeScreen(isDark: Boolean, scrollState: LazyListState, navigateTo: (String)
     val homeViewModel = koinViewModel<HomeViewModel>()
     val uiState by homeViewModel.uiState.collectAsState()
     val randomInt = koinInject<Int>()
-    val context = LocalContext.current
-    val appName = remember(context) {
-        context.packageManager.getApplicationLabel(context.applicationInfo).toString()
-    }
+    val appName = stringResource(Res.string.app_name)
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val headerColor = colorArray[randomInt][if (isDark) lighterToneIndex else darkerToneIndex]
@@ -61,14 +62,14 @@ fun HomeScreen(isDark: Boolean, scrollState: LazyListState, navigateTo: (String)
                         text = appName,
                         style = MaterialTheme.typography.displaySmall,
                         color = headerColor,
-                        fontFamily = FontFamily(Font(R.font.lavishly_yours_regular)),
+                        fontFamily = FontFamily(Font(Res.font.lavishly_yours_regular)),
                     )
                 },
                 actions = {
-                    PaperIconButton(id = R.drawable.ic_search) {
+                    PaperIconButton(icon = Res.drawable.ic_search) {
                         navigateTo(Destinations.SEARCH_ROUTE)
                     }
-                    PaperIconButton(id = R.drawable.ic_more) {
+                    PaperIconButton(icon = Res.drawable.ic_more) {
                         navigateTo(Destinations.SETTING_ROUTE)
                     }
                 },
@@ -86,7 +87,7 @@ fun HomeScreen(isDark: Boolean, scrollState: LazyListState, navigateTo: (String)
                 containerColor = headerColor,
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.ic_feather),
+                    painter = painterResource(Res.drawable.ic_feather),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(tintColor),
                 )

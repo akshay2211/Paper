@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonElevation
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,19 +33,29 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.datastore.preferences.core.edit
 import io.ak1.paper.core.ui.PaperIconButton
-import io.ak1.paper.core.ui.R
-import io.ak1.paper.data.preferences.dataStore
-import io.ak1.paper.data.preferences.isDarkThemeOn
-import io.ak1.paper.data.preferences.themePreferenceKey
+import io.ak1.paper.core.ui.generated.resources.Res
+import io.ak1.paper.core.ui.generated.resources.custom_theme
+import io.ak1.paper.core.ui.generated.resources.dark_mode_selected
+import io.ak1.paper.core.ui.generated.resources.default_theme
+import io.ak1.paper.core.ui.generated.resources.ic_back
+import io.ak1.paper.core.ui.generated.resources.ic_github
+import io.ak1.paper.core.ui.generated.resources.ic_issue
+import io.ak1.paper.core.ui.generated.resources.ic_star
+import io.ak1.paper.core.ui.generated.resources.light_mode_selected
+import io.ak1.paper.core.ui.generated.resources.settings_title
+import io.ak1.paper.domain.repository.PreferencesRepository
+import io.ak1.paper.domain.repository.THEME_DARK
+import io.ak1.paper.domain.repository.THEME_LIGHT
+import io.ak1.paper.domain.repository.THEME_SYSTEM
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @Composable
 fun SettingsScreen(navigateUp: () -> Unit, openWith: (String) -> Unit) {
@@ -57,19 +68,19 @@ fun SettingsScreen(navigateUp: () -> Unit, openWith: (String) -> Unit) {
             TopAppBar(
                 title = {
                     Text(
-                        text = stringResource(id = R.string.settings_title),
+                        text = stringResource(Res.string.settings_title),
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.padding(0.dp, 9.dp),
                     )
                 },
                 navigationIcon = {
-                    PaperIconButton(id = R.drawable.ic_back) { navigateUp() }
+                    PaperIconButton(icon = Res.drawable.ic_back) { navigateUp() }
                 },
             )
         },
     ) { padding ->
-        val context = LocalContext.current
-        val theme = context.isDarkThemeOn().collectAsState(initial = 0)
+        val preferences = koinInject<PreferencesRepository>()
+        val theme = preferences.theme.collectAsState(initial = THEME_SYSTEM)
         val coroutineScope = rememberCoroutineScope()
         val elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 0.dp,
@@ -103,7 +114,7 @@ fun SettingsScreen(navigateUp: () -> Unit, openWith: (String) -> Unit) {
                         )
                         Text(
                             stringResource(
-                                id = if (theme.value == 0) R.string.default_theme else R.string.custom_theme,
+                                if (theme.value == THEME_SYSTEM) Res.string.default_theme else Res.string.custom_theme,
                             ),
                             style = MaterialTheme.typography.labelSmall,
                             textAlign = TextAlign.Start,
@@ -113,13 +124,13 @@ fun SettingsScreen(navigateUp: () -> Unit, openWith: (String) -> Unit) {
                         colors = SwitchDefaults.colors(uncheckedThumbColor = MaterialTheme.colorScheme.secondary),
                         onCheckedChange = { checked ->
                             coroutineScope.launch {
-                                context.dataStore.edit { it[themePreferenceKey] = if (checked) 1 else 0 }
+                                preferences.setTheme(if (checked) THEME_LIGHT else THEME_SYSTEM)
                             }
                         },
-                        checked = theme.value != 0,
+                        checked = theme.value != THEME_SYSTEM,
                     )
                 }
-                if (theme.value != 0) {
+                if (theme.value != THEME_SYSTEM) {
                     Row(
                         modifier = Modifier.padding(16.dp),
                         horizontalArrangement = Arrangement.End,
@@ -135,10 +146,10 @@ fun SettingsScreen(navigateUp: () -> Unit, openWith: (String) -> Unit) {
                             )
                             Text(
                                 stringResource(
-                                    id = when (theme.value) {
-                                        1 -> R.string.light_mode_selected
-                                        2 -> R.string.dark_mode_selected
-                                        else -> R.string.default_theme
+                                    when (theme.value) {
+                                        THEME_LIGHT -> Res.string.light_mode_selected
+                                        THEME_DARK -> Res.string.dark_mode_selected
+                                        else -> Res.string.default_theme
                                     },
                                 ),
                                 style = MaterialTheme.typography.labelMedium,
@@ -149,10 +160,10 @@ fun SettingsScreen(navigateUp: () -> Unit, openWith: (String) -> Unit) {
                             colors = SwitchDefaults.colors(uncheckedThumbColor = MaterialTheme.colorScheme.secondary),
                             onCheckedChange = { checked ->
                                 coroutineScope.launch {
-                                    context.dataStore.edit { it[themePreferenceKey] = if (checked) 2 else 1 }
+                                    preferences.setTheme(if (checked) THEME_DARK else THEME_LIGHT)
                                 }
                             },
-                            checked = theme.value == 2,
+                            checked = theme.value == THEME_DARK,
                         )
                     }
                 }
@@ -162,13 +173,13 @@ fun SettingsScreen(navigateUp: () -> Unit, openWith: (String) -> Unit) {
                     verticalArrangement = Arrangement.Bottom,
                 ) {
                     Row {
-                        LinkButton(R.drawable.ic_github, MaterialTheme.colorScheme.surface, "Get Source", elevation) {
+                        LinkButton(Res.drawable.ic_github, MaterialTheme.colorScheme.surface, "Get Source", elevation) {
                             openWith("https://github.com/akshay2211/Paper")
                         }
-                        LinkButton(R.drawable.ic_star, Color(0xFFF44336), "Spare a Star", elevation) {
+                        LinkButton(Res.drawable.ic_star, Color(0xFFF44336), "Spare a Star", elevation) {
                             openWith("https://github.com/akshay2211/Paper")
                         }
-                        LinkButton(R.drawable.ic_issue, Color(0xFFFBC02D), "File a Bug", elevation) {
+                        LinkButton(Res.drawable.ic_issue, Color(0xFFFBC02D), "File a Bug", elevation) {
                             openWith("https://github.com/akshay2211/Paper/issues")
                         }
                     }
@@ -186,10 +197,10 @@ fun SettingsScreen(navigateUp: () -> Unit, openWith: (String) -> Unit) {
 
 @Composable
 private fun RowScope.LinkButton(
-    iconRes: Int,
+    icon: DrawableResource,
     tint: Color,
     label: String,
-    elevation: androidx.compose.material3.ButtonElevation,
+    elevation: ButtonElevation,
     onClick: () -> Unit,
 ) {
     Button(
@@ -200,7 +211,7 @@ private fun RowScope.LinkButton(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
-                painterResource(id = iconRes),
+                painterResource(icon),
                 contentDescription = label,
                 tint = tint,
                 modifier = Modifier
