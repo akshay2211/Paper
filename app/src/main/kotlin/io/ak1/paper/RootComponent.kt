@@ -1,6 +1,6 @@
 package io.ak1.paper
 
-import android.content.res.Configuration
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.navigation.ModalBottomSheetLayout
 import androidx.compose.material.navigation.bottomSheet
@@ -9,16 +9,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import io.ak1.paper.core.designsystem.PaperTheme
 import io.ak1.paper.core.ui.Destinations
-import io.ak1.paper.data.preferences.isDarkThemeOn
-import io.ak1.paper.data.preferences.themePreferenceKey
-import io.ak1.paper.data.preferences.dataStore
+import io.ak1.paper.domain.repository.PreferencesRepository
+import io.ak1.paper.domain.repository.THEME_DARK
+import io.ak1.paper.domain.repository.THEME_LIGHT
 import io.ak1.paper.feature.home.HomeScreen
 import io.ak1.paper.feature.note.NoteScreen
 import io.ak1.paper.feature.note.doodle.DoodleScreen
@@ -29,6 +29,7 @@ import io.ak1.paper.feature.search.SearchScreen
 import io.ak1.paper.feature.settings.SettingsScreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.koin.compose.koinInject
 
 @Composable
 fun RootComponent() {
@@ -50,7 +51,9 @@ fun RootComponent() {
                     composable(Destinations.NOTE_ROUTE) {
                         NoteScreen({ navController.navigate(it) }) { navController.navigateUp() }
                     }
-                    composable(Destinations.SEARCH_ROUTE) { SearchScreen(navController) }
+                    composable(Destinations.SEARCH_ROUTE) {
+                        SearchScreen({ navController.navigate(it) }) { navController.navigateUp() }
+                    }
                     composable(Destinations.SETTING_ROUTE) {
                         SettingsScreen({ navController.navigateUp() }) { uriHandler.openUri(it) }
                     }
@@ -74,12 +77,12 @@ fun RootComponent() {
 
 @Composable
 private fun isSystemInDarkThemeCustom(): Boolean {
-    val context = LocalContext.current
-    val initial = runBlocking { context.dataStore.data.first() }
-    val theme = context.isDarkThemeOn().collectAsState(initial = initial[themePreferenceKey] ?: 0)
+    val preferences = koinInject<PreferencesRepository>()
+    val initial = remember(preferences) { runBlocking { preferences.theme.first() } }
+    val theme = preferences.theme.collectAsState(initial = initial)
     return when (theme.value) {
-        2 -> true
-        1 -> false
-        else -> context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        THEME_DARK -> true
+        THEME_LIGHT -> false
+        else -> isSystemInDarkTheme()
     }
 }

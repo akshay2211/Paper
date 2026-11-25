@@ -60,7 +60,6 @@ dependencies {
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.bundles.lifecycle)
-    implementation(libs.bundles.room)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.compose.material.navigation)
 
@@ -70,7 +69,6 @@ dependencies {
     implementation(libs.koin.compose)
     implementation(libs.koin.compose.viewmodel)
 
-    implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
