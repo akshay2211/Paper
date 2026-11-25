@@ -1,39 +1,47 @@
+@file:OptIn(ExperimentalUuidApi::class, ExperimentalTime::class)
+
 package io.ak1.paper.domain.model
 
-import java.util.UUID
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 const val DEFAULT_FOLDER_ID = "default"
 
+private fun newId(): String = Uuid.random().toString()
+private fun now(): Long = Clock.System.now().toEpochMilliseconds()
+
 data class Note(
-    val noteId: String = UUID.randomUUID().toString(),
+    val noteId: String = newId(),
     val folderId: String,
     val description: String,
-    val createdOn: Long = System.currentTimeMillis(),
-    val updatedOn: Long = System.currentTimeMillis(),
+    val createdOn: Long = now(),
+    val updatedOn: Long = now(),
 )
 
 data class Doodle(
-    val doodleId: String = UUID.randomUUID().toString(),
+    val doodleId: String = newId(),
     val attachedNoteId: String,
     val rawText: String,
     val base64Text: String,
     val uri: String = "",
-    val createdOn: Long = System.currentTimeMillis(),
-    val updatedOn: Long = System.currentTimeMillis(),
+    val createdOn: Long = now(),
+    val updatedOn: Long = now(),
 )
 
 data class Image(
-    val imageId: String = UUID.randomUUID().toString(),
+    val imageId: String = newId(),
     val attachedNoteId: String,
     val imageText: String,
     val imageDesc: String? = null,
     val uri: String = "",
-    val createdOn: Long = System.currentTimeMillis(),
-    val updatedOn: Long = System.currentTimeMillis(),
+    val createdOn: Long = now(),
+    val updatedOn: Long = now(),
 )
 
 data class Folder(
-    val id: String = UUID.randomUUID().toString(),
+    val id: String = newId(),
     val name: String,
 )
 

@@ -1,9 +1,16 @@
 plugins {
-    id("paper.kotlin.lib")
+    id("paper.kmp.lib")
 }
 
-dependencies {
-    implementation(libs.kotlinx.coroutines.core)
+android {
+    namespace = "io.ak1.paper.domain"
+}
 
-    testImplementation(libs.junit)
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.datetime)
+        }
+    }
 }

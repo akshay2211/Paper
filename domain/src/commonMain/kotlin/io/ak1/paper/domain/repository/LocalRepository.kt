@@ -1,12 +1,15 @@
+@file:OptIn(ExperimentalUuidApi::class)
+
 package io.ak1.paper.domain.repository
 
 import io.ak1.paper.domain.model.ClickableUri
 import io.ak1.paper.domain.model.ImageChooserType
 import kotlinx.coroutines.flow.MutableStateFlow
-import java.util.UUID
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 interface LocalRepository {
-    suspend fun saveCurrentNote(currentNote: String = UUID.randomUUID().toString())
+    suspend fun saveCurrentNote(currentNote: String = Uuid.random().toString())
     val currentNote: MutableStateFlow<String>
 
     suspend fun saveCurrentDoodleId(currentDoodleId: String)
