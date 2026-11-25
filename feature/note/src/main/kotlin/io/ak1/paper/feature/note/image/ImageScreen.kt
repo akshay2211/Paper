@@ -24,11 +24,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.graphics.drawable.toBitmap
-import coil.compose.AsyncImagePainter
-import coil.compose.rememberAsyncImagePainter
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
+import coil3.toBitmap
 import io.ak1.paper.core.ui.PaperIconButton
-import io.ak1.paper.core.ui.R
+import io.ak1.paper.core.ui.generated.resources.Res
+import io.ak1.paper.core.ui.generated.resources.ic_back
+import io.ak1.paper.core.ui.generated.resources.ic_check
+import io.ak1.paper.core.ui.generated.resources.ic_trash
 import io.ak1.paper.domain.model.ImageChooserType
 import io.ak1.paper.feature.note.util.clickImage
 import io.ak1.paper.feature.note.util.saveImage
@@ -75,14 +78,14 @@ fun ImageScreen(backPress: () -> Unit) {
             TopAppBar(
                 modifier = Modifier.statusBarsPadding(),
                 title = { Text(text = "Add Image", color = MaterialTheme.colorScheme.primary) },
-                navigationIcon = { PaperIconButton(id = R.drawable.ic_back, onClick = backPress) },
+                navigationIcon = { PaperIconButton(icon = Res.drawable.ic_back, onClick = backPress) },
                 actions = {
-                    PaperIconButton(id = R.drawable.ic_check) {
+                    PaperIconButton(icon = Res.drawable.ic_check) {
                         val uri = context.saveImage(bitmap.value, uiState.image.imageId)
                         imageViewModel.onEvent(ImageEvent.Save(uri, bitmap.value))
                         backPress()
                     }
-                    PaperIconButton(id = R.drawable.ic_trash) {}
+                    PaperIconButton(icon = Res.drawable.ic_trash) {}
                 },
             )
         },
@@ -93,7 +96,7 @@ fun ImageScreen(backPress: () -> Unit) {
                     model = data,
                     onState = { state ->
                         if (state is AsyncImagePainter.State.Success) {
-                            bitmap.value = state.result.drawable.toBitmap()
+                            bitmap.value = state.result.image.toBitmap()
                         }
                     },
                 ),

@@ -18,18 +18,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberPermissionState
 import io.ak1.paper.core.ui.Destinations
-import io.ak1.paper.core.ui.R
+import io.ak1.paper.core.ui.generated.resources.Res
+import io.ak1.paper.core.ui.generated.resources.add_doodle
+import io.ak1.paper.core.ui.generated.resources.add_image
+import io.ak1.paper.core.ui.generated.resources.ic_camera
+import io.ak1.paper.core.ui.generated.resources.ic_doodle
+import io.ak1.paper.core.ui.generated.resources.ic_image
+import io.ak1.paper.core.ui.generated.resources.take_photo
 import io.ak1.paper.domain.model.ImageChooserType
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-data class Menu(val iconId: Int, val stringId: Int)
+data class Menu(val icon: DrawableResource, val label: StringResource)
 
 private const val cameraPermission = Manifest.permission.CAMERA
 
@@ -46,11 +54,11 @@ fun OptionsScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
     }
 
     val list = mutableListOf(
-        Menu(R.drawable.ic_image, R.string.add_image),
-        Menu(R.drawable.ic_doodle, R.string.add_doodle),
+        Menu(Res.drawable.ic_image, Res.string.add_image),
+        Menu(Res.drawable.ic_doodle, Res.string.add_doodle),
     ).apply {
         if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA)) {
-            add(0, Menu(R.drawable.ic_camera, R.string.take_photo))
+            add(0, Menu(Res.drawable.ic_camera, Res.string.take_photo))
         }
     }.toList()
 
@@ -73,31 +81,31 @@ fun OptionsScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
                     backPress()
                     optionsViewModel.onEvent(OptionsEvent.SetDoodleId())
                     optionsViewModel.onEvent(OptionsEvent.SetImageId())
-                    when (item.iconId) {
-                        R.drawable.ic_camera -> when (cameraPermissionState.status) {
+                    when (item.icon) {
+                        Res.drawable.ic_camera -> when (cameraPermissionState.status) {
                             PermissionStatus.Granted -> {
                                 optionsViewModel.onEvent(OptionsEvent.SetImageType(ImageChooserType.CAMERA))
                                 navigateTo(Destinations.IMAGE_ROUTE)
                             }
                             is PermissionStatus.Denied -> cameraPermissionState.launchPermissionRequest()
                         }
-                        R.drawable.ic_image -> {
+                        Res.drawable.ic_image -> {
                             optionsViewModel.onEvent(OptionsEvent.SetImageType(ImageChooserType.GALLERY))
                             navigateTo(Destinations.IMAGE_ROUTE)
                         }
-                        R.drawable.ic_doodle -> navigateTo(Destinations.DOODLE_ROUTE)
+                        Res.drawable.ic_doodle -> navigateTo(Destinations.DOODLE_ROUTE)
                     }
                 },
                 elevation = elevation,
                 colors = colors,
             ) {
                 Icon(
-                    painterResource(id = item.iconId),
-                    contentDescription = stringResource(id = item.stringId),
+                    painterResource(item.icon),
+                    contentDescription = stringResource(item.label),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(10.dp, 3.dp),
                 )
-                MenuLabel(stringResource(id = item.stringId))
+                MenuLabel(stringResource(item.label))
             }
         }
     }

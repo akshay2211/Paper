@@ -59,18 +59,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.rememberAsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
 import com.mohamedrejeb.richeditor.model.RichTextState
 import com.mohamedrejeb.richeditor.model.rememberRichTextState
 import com.mohamedrejeb.richeditor.ui.BasicRichTextEditor
 import io.ak1.paper.core.ui.CustomAlertDialog
 import io.ak1.paper.core.ui.Destinations
 import io.ak1.paper.core.ui.PaperIconButton
-import io.ak1.paper.core.ui.R
+import io.ak1.paper.core.ui.generated.resources.Res
+import io.ak1.paper.core.ui.generated.resources.deletion_confirmation
+import io.ak1.paper.core.ui.generated.resources.ic_back
+import io.ak1.paper.core.ui.generated.resources.ic_check
+import io.ak1.paper.core.ui.generated.resources.ic_more
+import io.ak1.paper.core.ui.generated.resources.ic_trash
+import io.ak1.paper.core.ui.generated.resources.note_removed
 import io.ak1.paper.core.ui.timeAgoInSeconds
 import io.ak1.paper.domain.model.Note
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
 import io.ak1.paper.domain.model.getUriList
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -78,6 +85,7 @@ fun NoteScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
     val noteViewModel = koinViewModel<NoteViewModel>()
     val uiState by noteViewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val noteRemovedMessage = stringResource(Res.string.note_removed)
     val descriptionState = rememberRichTextState()
     var lastLoadedNoteId by remember { mutableStateOf<String?>(null) }
 
@@ -107,7 +115,7 @@ fun NoteScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
         save = { saveAndExit(uiState.note) },
         delete = {
             noteViewModel.onEvent(NoteEvent.DeleteNote(uiState.note.note))
-            Toast.makeText(context, R.string.note_removed, Toast.LENGTH_LONG).show()
+            Toast.makeText(context, noteRemovedMessage, Toast.LENGTH_LONG).show()
             backPress()
         },
         selection = { pos ->
@@ -220,7 +228,7 @@ private fun NoteScreenContent(
     )
 
     CustomAlertDialog(
-        titleId = R.string.deletion_confirmation,
+        title = Res.string.deletion_confirmation,
         showDialog = showDialog,
         setShowDialog = setShowDialog,
     ) { delete() }
@@ -230,10 +238,10 @@ private fun NoteScreenContent(
 private fun NotesTopBar(backPress: () -> Unit, save: () -> Unit, showDialog: () -> Unit) {
     TopAppBar(
         title = {},
-        navigationIcon = { PaperIconButton(id = R.drawable.ic_back, onClick = backPress) },
+        navigationIcon = { PaperIconButton(icon = Res.drawable.ic_back, onClick = backPress) },
         actions = {
-            PaperIconButton(id = R.drawable.ic_check, onClick = save)
-            PaperIconButton(id = R.drawable.ic_trash, onClick = showDialog)
+            PaperIconButton(icon = Res.drawable.ic_check, onClick = save)
+            PaperIconButton(icon = Res.drawable.ic_trash, onClick = showDialog)
         },
     )
 }
@@ -260,7 +268,7 @@ private fun NotesBottomBar(note: Note, onClick: () -> Unit) {
                     modifier = Modifier.padding(8.dp, 0.dp),
                 )
                 Spacer(modifier = Modifier.weight(1f, true))
-                PaperIconButton(id = R.drawable.ic_more, onClick = onClick)
+                PaperIconButton(icon = Res.drawable.ic_more, onClick = onClick)
             }
         }
     }

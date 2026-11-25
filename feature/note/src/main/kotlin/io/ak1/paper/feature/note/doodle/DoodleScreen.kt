@@ -49,7 +49,16 @@ import io.ak1.drawbox.PathWrapper
 import io.ak1.drawbox.rememberDrawController
 import io.ak1.paper.core.ui.CustomAlertDialog
 import io.ak1.paper.core.ui.PaperIconButton
-import io.ak1.paper.core.ui.R
+import io.ak1.paper.core.ui.generated.resources.Res
+import io.ak1.paper.core.ui.generated.resources.deletion_confirmation_doodle
+import io.ak1.paper.core.ui.generated.resources.doodle_removed
+import io.ak1.paper.core.ui.generated.resources.ic_back
+import io.ak1.paper.core.ui.generated.resources.ic_check
+import io.ak1.paper.core.ui.generated.resources.ic_color
+import io.ak1.paper.core.ui.generated.resources.ic_redo
+import io.ak1.paper.core.ui.generated.resources.ic_text
+import io.ak1.paper.core.ui.generated.resources.ic_trash
+import io.ak1.paper.core.ui.generated.resources.ic_undo
 import io.ak1.paper.domain.model.Doodle
 import io.ak1.paper.feature.note.util.getEncodedString
 import io.ak1.paper.feature.note.util.saveImage
@@ -62,6 +71,7 @@ import io.ak1.rangvikalp.defaultRangVikalpColors
 import io.ak1.rangvikalp.rememberRangVikalpState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 private val gsonBuilder = GsonBuilder().create()
@@ -104,14 +114,15 @@ fun DoodleScreen(backPress: () -> Unit) {
         backPress = backPress,
     )
 
+    val doodleRemovedMessage = stringResource(Res.string.doodle_removed)
     CustomAlertDialog(
-        titleId = R.string.deletion_confirmation_doodle,
+        title = Res.string.deletion_confirmation_doodle,
         showDialog = showDialog,
         setShowDialog = setShowDialog,
     ) {
         doodleViewModel.onEvent(DoodleEvent.Delete(uiState.doodle))
         backPress()
-        Toast.makeText(context, R.string.doodle_removed, Toast.LENGTH_LONG).show()
+        Toast.makeText(context, doodleRemovedMessage, Toast.LENGTH_LONG).show()
     }
 }
 
@@ -143,9 +154,9 @@ private fun DoodleScreenContent(
             TopAppBar(
                 modifier = Modifier.statusBarsPadding(),
                 title = { Text(text = "Doodle", color = MaterialTheme.colorScheme.primary) },
-                navigationIcon = { PaperIconButton(id = R.drawable.ic_back, onClick = backPress) },
+                navigationIcon = { PaperIconButton(icon = Res.drawable.ic_back, onClick = backPress) },
                 actions = {
-                    PaperIconButton(id = R.drawable.ic_check) {
+                    PaperIconButton(icon = Res.drawable.ic_check) {
                         if (drawController.exportPath().path.isNotEmpty()) {
                             if (colorBarVisibility) {
                                 colorBarVisibility = false
@@ -157,7 +168,7 @@ private fun DoodleScreenContent(
                             drawController.saveBitmap()
                         } else backPress()
                     }
-                    PaperIconButton(id = R.drawable.ic_trash) {
+                    PaperIconButton(icon = Res.drawable.ic_trash) {
                         if (doodle.rawText.isNotBlank()) delete() else backPress()
                     }
                 },
@@ -169,11 +180,11 @@ private fun DoodleScreenContent(
                     containerColor = Color.Transparent,
                     tonalElevation = 0.dp,
                 ) {
-                    PaperIconButton(id = R.drawable.ic_undo, enabled = undoCount.value != 0) { drawController.unDo() }
-                    PaperIconButton(id = R.drawable.ic_redo, enabled = redoCount.value != 0) { drawController.reDo() }
+                    PaperIconButton(icon = Res.drawable.ic_undo, enabled = undoCount.value != 0) { drawController.unDo() }
+                    PaperIconButton(icon = Res.drawable.ic_redo, enabled = redoCount.value != 0) { drawController.reDo() }
                     Spacer(modifier = Modifier.weight(1f, fill = true))
                     PaperIconButton(
-                        id = R.drawable.ic_color,
+                        icon = Res.drawable.ic_color,
                         tint = defaultBgColor.value,
                         border = defaultBgColor.value == drawController.bgColor,
                     ) {
@@ -185,7 +196,7 @@ private fun DoodleScreenContent(
                         colorIsBg = true
                         drawController.changeBgColor(defaultBgColor.value)
                     }
-                    PaperIconButton(id = R.drawable.ic_text, tint = defaultTextColor.value) {
+                    PaperIconButton(icon = Res.drawable.ic_text, tint = defaultTextColor.value) {
                         colorBarVisibility = when {
                             !colorBarVisibility -> true
                             colorIsBg -> true
