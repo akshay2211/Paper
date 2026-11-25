@@ -140,7 +140,18 @@ private fun NoteScreenContent(
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = remember { mutableStateOf(false) }
+    // Focus is re-requested from an effect, never from inside onFocusChanged: that
+    // callback runs during the focus invalidation pass, where the editor's node may
+    // not be attached yet ("visitAncestors called on an unattached node" crash).
+    var refocusRequested by remember { mutableStateOf(false) }
     val (showDialog, setShowDialog) = remember { mutableStateOf(false) }
+
+    LaunchedEffect(refocusRequested) {
+        if (refocusRequested) {
+            focusRequester.requestFocus()
+            refocusRequested = false
+        }
+    }
     val noteFont = TextStyle(
         fontWeight = FontWeight.Thin,
         color = MaterialTheme.colorScheme.primary,
@@ -213,7 +224,7 @@ private fun NoteScreenContent(
                         .focusRequester(focusRequester)
                         .onFocusChanged { focusState ->
                             if (!focusState.isFocused && uiState.note.note.description.isEmpty()) {
-                                focusRequester.requestFocus()
+                                refocusRequested = true
                             }
                             if (focus.value != focusState.isFocused) {
                                 focus.value = focusState.isFocused
