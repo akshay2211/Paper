@@ -16,8 +16,10 @@ datastorePreferences = "1.1.7"
 # Compose (BOM pins ui / material3 / runtime — do not pin individually)
 composeBom = "2025.06.01"
 
-# Persistence
-room = "2.7.2"
+# Persistence (Room is KMP: android/ios/jvm — no wasmJs.
+# 2.8+ required for AutoMigration/AutoMigrationSpec on native targets.)
+room = "2.8.5"
+sqlite = "2.6.2"
 
 # DI (Koin 4.x — multiplatform with koin-compose / koin-compose-viewmodel)
 koin = "4.2.2"
@@ -30,8 +32,20 @@ coroutines = "1.11.0"
 # drawbox replacement in Phase 4.)
 gson = "2.14.0"
 
-# Image / Drawing (Coil kept on 2.x — Coil 3 is a Phase 4 swap)
-coil = "2.7.0"
+# Compose Multiplatform (for KMP-converted modules)
+composeMultiplatform = "1.11.1"
+
+# JetBrains multiplatform lifecycle (androidx package names, KMP artifacts).
+# Version aligned with what koin-compose-viewmodel 4.2.2 targets.
+jetbrainsLifecycle = "2.9.6"
+
+# Image / Drawing (Coil 3.x — multiplatform)
+# Pinned to 3.4.0: the last release built with Kotlin 2.3.x. Coil 3.5.0+ are built with
+# Kotlin 2.4.x, whose wasmJs klibs our 2.3.21 compiler cannot consume (unstable wasm ABI).
+coil = "3.4.0"
+
+# Date/time (multiplatform — replaces android.text.format.DateUtils in shared code)
+kotlinxDatetime = "0.8.0"
 compressor = "3.0.1"
 drawbox = "1.0.3"
 snapper = "0.3.0"
@@ -73,13 +87,19 @@ androidx-lifecycle-livedata-ktx = { module = "androidx.lifecycle:lifecycle-lived
 # Navigation
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
 
-# Datastore
+# Datastore (preferences-core is the KMP artifact — android/ios/jvm, no wasmJs)
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastorePreferences" }
+androidx-datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "datastorePreferences" }
+
+# JetBrains multiplatform lifecycle
+jetbrains-lifecycle-viewmodel = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel", version.ref = "jetbrainsLifecycle" }
+jetbrains-lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "jetbrainsLifecycle" }
 
 # Room
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 
 # Koin (multiplatform-ready)
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
@@ -92,8 +112,12 @@ kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-c
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 
-# Image / Drawing
-coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
+# Image / Drawing (Coil 3 — multiplatform, new artifact namespace io.coil-kt.coil3:*)
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
+
+# Date/time (multiplatform)
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
 compressor = { module = "id.zelory:compressor", version.ref = "compressor" }
 drawbox = { module = "io.ak1:drawbox", version.ref = "drawbox" }
 snapper = { module = "dev.chrisbanes.snapper:snapper", version.ref = "snapper" }
@@ -120,6 +144,7 @@ androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core",
 android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 compose-compiler-gradle-plugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
+compose-multiplatform-gradle-plugin = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "composeMultiplatform" }
 ksp-gradle-plugin = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
 
 [bundles]
@@ -149,4 +174,7 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+room = { id = "androidx.room", version.ref = "room" }
