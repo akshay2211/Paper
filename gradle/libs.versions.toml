@@ -36,10 +36,25 @@ kotlinxSerialization = "1.11.0"
 
 # Compose Multiplatform (for KMP-converted modules)
 composeMultiplatform = "1.11.1"
+# Individual CMP artifacts MUST match what the composeMultiplatform plugin resolves
+# (runtime/foundation/ui/components-resources = plugin version; material3 is on its
+# own train — 1.9.0 for CMP 1.11.x). A newer generation (e.g. 1.12.x) compiles but
+# js/wasm die at startup with a skiko.mjs WebAssembly LinkError, because the Skiko
+# web runtime ships with the plugin. Bump these together with composeMultiplatform;
+# verify with :core:ui:dependencies --configuration desktopCompileClasspath.
+runtime = "1.11.1"
+foundation = "1.11.1"
+ui = "1.11.1"
+componentsResources = "1.11.1"
+material3 = "1.9.0"
 
 # JetBrains multiplatform lifecycle (androidx package names, KMP artifacts).
 # Version aligned with what koin-compose-viewmodel 4.2.2 targets.
 jetbrainsLifecycle = "2.9.6"
+
+# JetBrains multiplatform navigation (androidx package names; publishes desktop/ios/js/wasmJs).
+# 2.9.x aligns with lifecycle 2.9.x; 2.10 pairs with the lifecycle 2.10 / CMP 1.12 generation.
+jetbrainsNavigation = "2.9.2"
 
 # Image / Drawing (Coil 3.x — multiplatform)
 # Pinned to 3.4.0: the last release built with Kotlin 2.3.x. Coil 3.5.0+ are built with
@@ -96,8 +111,13 @@ androidx-datastore-preferences = { module = "androidx.datastore:datastore-prefer
 androidx-datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "datastorePreferences" }
 
 # JetBrains multiplatform lifecycle
+components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "componentsResources" }
+foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "foundation" }
 jetbrains-lifecycle-viewmodel = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel", version.ref = "jetbrainsLifecycle" }
 jetbrains-lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "jetbrainsLifecycle" }
+
+# JetBrains multiplatform navigation (type-safe NavHost in commonMain)
+jetbrains-navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "jetbrainsNavigation" }
 
 # Room
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
@@ -114,6 +134,8 @@ koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", ver
 # Coroutines
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+# Desktop: provides Dispatchers.Main on Swing/AWT (viewModelScope needs it)
+kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 
 # Image / Drawing (Coil 3 — multiplatform, new artifact namespace io.coil-kt.coil3:*)
@@ -124,6 +146,8 @@ coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
 compressor = { module = "id.zelory:compressor", version.ref = "compressor" }
 drawbox = { module = "io.ak1:drawbox", version.ref = "drawbox" }
+material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }
+runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "runtime" }
 snapper = { module = "dev.chrisbanes.snapper:snapper", version.ref = "snapper" }
 rang-vikalp = { module = "io.ak1:rang-vikalp", version.ref = "rangVikalp" }
 
@@ -156,6 +180,7 @@ kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", v
 compose-compiler-gradle-plugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
 compose-multiplatform-gradle-plugin = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "composeMultiplatform" }
 ksp-gradle-plugin = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
+ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "ui" }
 
 [bundles]
 compose = [

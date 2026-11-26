@@ -24,3 +24,6 @@ local.properties
 /feature/note/build/
 /feature/search/build/
 /feature/settings/build/
+/composeApp/build/
+/iosApp/build/
+xcuserdata/

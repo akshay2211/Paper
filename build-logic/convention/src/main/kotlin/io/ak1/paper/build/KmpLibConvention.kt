@@ -10,7 +10,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /**
- * Multiplatform library targeting Android + iOS + Desktop (JVM) + Web (wasmJs).
+ * Multiplatform library targeting Android + iOS + Desktop (JVM) + Web (js + wasmJs).
  * commonMain only by default; modules add target-specific sources when needed.
  */
 class KmpLibConvention : Plugin<Project> {
@@ -44,6 +44,9 @@ private fun Project.configureKmpLib(includeWeb: Boolean) {
         if (includeWeb) {
             @Suppress("OPT_IN_USAGE")
             wasmJs {
+                browser()
+            }
+            js {
                 browser()
             }
         }
