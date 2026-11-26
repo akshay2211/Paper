@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberPermissionState
-import io.ak1.paper.core.ui.Destinations
 import io.ak1.paper.core.ui.generated.resources.Res
 import io.ak1.paper.core.ui.generated.resources.add_doodle
 import io.ak1.paper.core.ui.generated.resources.add_image
@@ -35,22 +34,21 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.viewmodel.koinViewModel
 
-data class Menu(val icon: DrawableResource, val label: StringResource)
+private data class Menu(val icon: DrawableResource, val label: StringResource)
 
 private const val cameraPermission = Manifest.permission.CAMERA
 
+/** Content of the note's media options sheet: take photo / add image / add doodle. */
 @Composable
-fun OptionsScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
+fun NoteOptionsSheet(
+    onAddDoodle: () -> Unit,
+    onAddImage: (ImageChooserType) -> Unit,
+) {
     val context = LocalContext.current
-    val optionsViewModel = koinViewModel<OptionsViewModel>()
 
     val cameraPermissionState = rememberPermissionState(cameraPermission) { isGranted ->
-        if (isGranted) {
-            optionsViewModel.onEvent(OptionsEvent.SetImageType(ImageChooserType.CAMERA))
-            navigateTo(Destinations.IMAGE_ROUTE)
-        }
+        if (isGranted) onAddImage(ImageChooserType.CAMERA)
     }
 
     val list = mutableListOf(
@@ -78,22 +76,13 @@ fun OptionsScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
         items(list) { item ->
             Button(
                 onClick = {
-                    backPress()
-                    optionsViewModel.onEvent(OptionsEvent.SetDoodleId())
-                    optionsViewModel.onEvent(OptionsEvent.SetImageId())
                     when (item.icon) {
                         Res.drawable.ic_camera -> when (cameraPermissionState.status) {
-                            PermissionStatus.Granted -> {
-                                optionsViewModel.onEvent(OptionsEvent.SetImageType(ImageChooserType.CAMERA))
-                                navigateTo(Destinations.IMAGE_ROUTE)
-                            }
+                            PermissionStatus.Granted -> onAddImage(ImageChooserType.CAMERA)
                             is PermissionStatus.Denied -> cameraPermissionState.launchPermissionRequest()
                         }
-                        Res.drawable.ic_image -> {
-                            optionsViewModel.onEvent(OptionsEvent.SetImageType(ImageChooserType.GALLERY))
-                            navigateTo(Destinations.IMAGE_ROUTE)
-                        }
-                        Res.drawable.ic_doodle -> navigateTo(Destinations.DOODLE_ROUTE)
+                        Res.drawable.ic_image -> onAddImage(ImageChooserType.GALLERY)
+                        Res.drawable.ic_doodle -> onAddDoodle()
                     }
                 },
                 elevation = elevation,

@@ -31,6 +31,8 @@ coroutines = "1.11.0"
 # which are Android-bound third-party types. Gson -> kotlinx.serialization is conjoined with
 # drawbox replacement in Phase 4.)
 gson = "2.14.0"
+# kotlinx.serialization 1.11.0 is the last release built with Kotlin 2.3.x (matches toolchain)
+kotlinxSerialization = "1.11.0"
 
 # Compose Multiplatform (for KMP-converted modules)
 composeMultiplatform = "1.11.1"
@@ -127,6 +129,7 @@ rang-vikalp = { module = "io.ak1:rang-vikalp", version.ref = "rangVikalp" }
 
 # Serialization
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
 
 # Compose Material Navigation (modal bottom sheets in nav graph — replaces accompanist-navigation-material)
 androidx-compose-material-navigation = { module = "androidx.compose.material:material-navigation", version.ref = "composeMaterialNavigation" }
@@ -181,6 +184,7 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

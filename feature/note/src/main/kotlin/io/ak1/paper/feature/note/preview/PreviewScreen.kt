@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import coil3.compose.rememberAsyncImagePainter
 import dev.chrisbanes.snapper.ExperimentalSnapperApi
 import dev.chrisbanes.snapper.rememberSnapperFlingBehavior
-import io.ak1.paper.core.ui.Destinations
 import io.ak1.paper.core.ui.PaperIconButton
 import io.ak1.paper.core.ui.generated.resources.Res
 import io.ak1.paper.core.ui.generated.resources.ic_back
@@ -31,11 +30,17 @@ import io.ak1.paper.core.ui.generated.resources.ic_trash
 import io.ak1.paper.core.ui.generated.resources.media_deleted
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
-fun PreviewScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
+fun PreviewScreen(
+    noteId: String,
+    initialIndex: Int,
+    onEditDoodle: (doodleId: String) -> Unit,
+    backPress: () -> Unit,
+) {
     val lazyListState = rememberLazyListState()
-    val previewViewModel = koinViewModel<PreviewViewModel>()
+    val previewViewModel = koinViewModel<PreviewViewModel>(parameters = { parametersOf(noteId, initialIndex) })
     val uiState by previewViewModel.uiState.collectAsState()
     val context = LocalContext.current
     val mediaDeletedMessage = stringResource(Res.string.media_deleted)
@@ -72,8 +77,7 @@ fun PreviewScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
             actions = {
                 if (item?.isDoodle == true) {
                     PaperIconButton(icon = Res.drawable.ic_edit, contentDescription = "Edit doodle") {
-                        previewViewModel.onEvent(PreviewEvent.SetDoodleId(item.id))
-                        navigateTo(Destinations.DOODLE_ROUTE)
+                        onEditDoodle(item.id)
                     }
                 }
                 PaperIconButton(icon = Res.drawable.ic_trash, contentDescription = "Delete media") {

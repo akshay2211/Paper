@@ -3,7 +3,6 @@ package io.ak1.paper.feature.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
-import io.ak1.paper.domain.repository.LocalRepository
 import io.ak1.paper.domain.repository.NotesRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -19,12 +18,10 @@ const val QUERY_DEBOUNCE_MS = 250L
 
 sealed interface SearchEvent {
     data class SetQuery(val query: String) : SearchEvent
-    data class OpenNote(val noteId: String) : SearchEvent
 }
 
 class SearchViewModel(
     private val notesRepository: NotesRepository,
-    private val localRepository: LocalRepository,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -39,9 +36,6 @@ class SearchViewModel(
     fun onEvent(event: SearchEvent) {
         when (event) {
             is SearchEvent.SetQuery -> query.value = event.query
-            is SearchEvent.OpenNote -> viewModelScope.launch {
-                localRepository.saveCurrentNote(event.noteId)
-            }
         }
     }
 }

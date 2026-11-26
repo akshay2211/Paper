@@ -26,7 +26,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
-import io.ak1.paper.core.ui.Destinations
 import io.ak1.paper.core.ui.NotesListComponent
 import io.ak1.paper.core.ui.PaperIconButton
 import io.ak1.paper.core.ui.generated.resources.Res
@@ -37,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun SearchScreen(navigateTo: (String) -> Unit, navigateUp: () -> Unit) {
+fun SearchScreen(onOpenNote: (noteId: String) -> Unit, navigateUp: () -> Unit) {
     val viewModel = koinViewModel<SearchViewModel>()
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
@@ -108,8 +107,7 @@ fun SearchScreen(navigateTo: (String) -> Unit, navigateUp: () -> Unit) {
             emptyHint = stringResource(Res.string.empty_search_hint),
             onClick = {
                 focus.value = false
-                viewModel.onEvent(SearchEvent.OpenNote(it.note.noteId))
-                navigateTo(Destinations.NOTE_ROUTE)
+                onOpenNote(it.note.noteId)
             },
         )
     }

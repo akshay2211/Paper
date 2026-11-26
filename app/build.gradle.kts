@@ -1,6 +1,7 @@
 plugins {
     id("paper.android.app")
     id("paper.android.compose")
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.roborazzi)
 }
 
@@ -78,7 +79,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.bundles.lifecycle)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.compose.material.navigation)
+    implementation(libs.kotlinx.serialization.core)
 
     // Koin (DI graph wiring lives here)
     implementation(libs.koin.core)

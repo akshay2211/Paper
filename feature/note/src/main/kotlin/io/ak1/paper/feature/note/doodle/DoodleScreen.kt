@@ -73,12 +73,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 private val gsonBuilder = GsonBuilder().create()
 
 @Composable
-fun DoodleScreen(backPress: () -> Unit) {
-    val doodleViewModel = koinViewModel<DoodleViewModel>()
+fun DoodleScreen(noteId: String, doodleId: String, backPress: () -> Unit) {
+    val doodleViewModel = koinViewModel<DoodleViewModel>(parameters = { parametersOf(noteId, doodleId) })
     val uiState by doodleViewModel.uiState.collectAsState()
     val defaultColor = MaterialTheme.colorScheme.surface
     val drawController = rememberDrawController()

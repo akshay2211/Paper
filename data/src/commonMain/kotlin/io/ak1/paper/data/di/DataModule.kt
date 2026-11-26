@@ -4,11 +4,9 @@ import io.ak1.paper.data.local.AppDatabase
 import io.ak1.paper.data.preferences.PreferencesRepositoryImpl
 import io.ak1.paper.data.repository.DoodlesRepositoryImpl
 import io.ak1.paper.data.repository.ImageRepositoryImpl
-import io.ak1.paper.data.repository.LocalRepositoryImpl
 import io.ak1.paper.data.repository.NotesRepositoryImpl
 import io.ak1.paper.domain.repository.DoodlesRepository
 import io.ak1.paper.domain.repository.ImageRepository
-import io.ak1.paper.domain.repository.LocalRepository
 import io.ak1.paper.domain.repository.NotesRepository
 import io.ak1.paper.domain.repository.PreferencesRepository
 import org.koin.core.module.Module
@@ -29,7 +27,6 @@ val dataModule = module {
     single { get<AppDatabase>().folderDao() }
 
     single<PreferencesRepository> { PreferencesRepositoryImpl(get()) }
-    single<LocalRepository> { LocalRepositoryImpl() }
     single<DoodlesRepository> { DoodlesRepositoryImpl(get()) }
     single<ImageRepository> { ImageRepositoryImpl(get()) }
     single<NotesRepository> { NotesRepositoryImpl(get(), get(), get()) }

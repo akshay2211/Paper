@@ -3,7 +3,6 @@ package io.ak1.paper.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
-import io.ak1.paper.domain.repository.LocalRepository
 import io.ak1.paper.domain.repository.NotesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,13 +17,7 @@ data class HomeUiState(
     val isEmpty get() = !loading && notes.isEmpty()
 }
 
-sealed interface HomeEvent {
-    data object OpenNewNote : HomeEvent
-    data class OpenExistingNote(val noteId: String) : HomeEvent
-}
-
 class HomeViewModel(
-    private val localRepository: LocalRepository,
     private val notesRepository: NotesRepository,
 ) : ViewModel() {
 
@@ -39,14 +32,4 @@ class HomeViewModel(
         }
     }
 
-    fun onEvent(event: HomeEvent) {
-        when (event) {
-            HomeEvent.OpenNewNote -> viewModelScope.launch {
-                localRepository.saveCurrentNote()
-            }
-            is HomeEvent.OpenExistingNote -> viewModelScope.launch {
-                localRepository.saveCurrentNote(event.noteId)
-            }
-        }
-    }
 }

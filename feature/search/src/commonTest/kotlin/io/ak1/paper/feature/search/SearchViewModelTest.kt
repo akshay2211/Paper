@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 class SearchViewModelTest {
 
     private val notesRepository = FakeNotesRepository()
-    private val localRepository = FakeLocalRepository()
 
     @BeforeTest
     fun setUp() {
@@ -49,7 +48,7 @@ class SearchViewModelTest {
     @Test
     fun blankQueryMatchesEverything() = runTest {
         seed("apple pie", "banana bread")
-        val viewModel = SearchViewModel(notesRepository, localRepository)
+        val viewModel = SearchViewModel(notesRepository)
         val job = subscribe(viewModel)
 
         assertEquals(2, viewModel.results.value.size)
@@ -59,7 +58,7 @@ class SearchViewModelTest {
     @Test
     fun queryFiltersResults() = runTest {
         seed("apple pie", "banana bread", "apple strudel")
-        val viewModel = SearchViewModel(notesRepository, localRepository)
+        val viewModel = SearchViewModel(notesRepository)
         val job = subscribe(viewModel)
 
         viewModel.onEvent(SearchEvent.SetQuery("apple"))
@@ -75,7 +74,7 @@ class SearchViewModelTest {
     @Test
     fun clearingQueryRestoresAllResults() = runTest {
         seed("apple pie", "banana bread")
-        val viewModel = SearchViewModel(notesRepository, localRepository)
+        val viewModel = SearchViewModel(notesRepository)
         val job = subscribe(viewModel)
 
         viewModel.onEvent(SearchEvent.SetQuery("banana"))
@@ -91,7 +90,7 @@ class SearchViewModelTest {
     @Test
     fun noMatchYieldsEmptyResults() = runTest {
         seed("apple pie")
-        val viewModel = SearchViewModel(notesRepository, localRepository)
+        val viewModel = SearchViewModel(notesRepository)
         val job = subscribe(viewModel)
 
         viewModel.onEvent(SearchEvent.SetQuery("zebra"))
@@ -101,12 +100,4 @@ class SearchViewModelTest {
         job.cancel()
     }
 
-    @Test
-    fun openNoteSelectsItForTheEditor() = runTest {
-        val viewModel = SearchViewModel(notesRepository, localRepository)
-
-        viewModel.onEvent(SearchEvent.OpenNote("note-7"))
-
-        assertEquals("note-7", localRepository.currentNote.value)
-    }
 }

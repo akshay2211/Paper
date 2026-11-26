@@ -36,10 +36,11 @@ import io.ak1.paper.domain.model.ImageChooserType
 import io.ak1.paper.feature.note.util.clickImage
 import io.ak1.paper.feature.note.util.saveImage
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
-fun ImageScreen(backPress: () -> Unit) {
-    val imageViewModel = koinViewModel<ImageViewModel>()
+fun ImageScreen(noteId: String, chooser: ImageChooserType, backPress: () -> Unit) {
+    val imageViewModel = koinViewModel<ImageViewModel>(parameters = { parametersOf(noteId, chooser) })
     val uiState by imageViewModel.uiState.collectAsState()
     val context = LocalContext.current
     val bitmap = remember { mutableStateOf<Bitmap?>(null) }

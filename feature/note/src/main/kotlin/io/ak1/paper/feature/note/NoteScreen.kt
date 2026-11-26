@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -65,7 +66,6 @@ import com.mohamedrejeb.richeditor.model.RichTextState
 import com.mohamedrejeb.richeditor.model.rememberRichTextState
 import com.mohamedrejeb.richeditor.ui.BasicRichTextEditor
 import io.ak1.paper.core.ui.CustomAlertDialog
-import io.ak1.paper.core.ui.Destinations
 import io.ak1.paper.core.ui.PaperIconButton
 import io.ak1.paper.core.ui.generated.resources.Res
 import io.ak1.paper.core.ui.generated.resources.deletion_confirmation
@@ -75,34 +75,48 @@ import io.ak1.paper.core.ui.generated.resources.ic_more
 import io.ak1.paper.core.ui.generated.resources.ic_trash
 import io.ak1.paper.core.ui.generated.resources.note_removed
 import io.ak1.paper.core.ui.timeAgoInSeconds
+import io.ak1.paper.domain.model.ImageChooserType
 import io.ak1.paper.domain.model.Note
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
 import io.ak1.paper.domain.model.getUriList
+import io.ak1.paper.feature.note.options.NoteOptionsSheet
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
-fun NoteScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
-    val noteViewModel = koinViewModel<NoteViewModel>()
+fun NoteScreen(
+    noteId: String,
+    onOpenDoodle: (doodleId: String?) -> Unit,
+    onOpenImage: (ImageChooserType) -> Unit,
+    onOpenPreview: (index: Int) -> Unit,
+    backPress: () -> Unit,
+) {
+    val noteViewModel = koinViewModel<NoteViewModel>(parameters = { parametersOf(noteId) })
     val uiState by noteViewModel.uiState.collectAsState()
     val context = LocalContext.current
     val noteRemovedMessage = stringResource(Res.string.note_removed)
     val descriptionState = rememberRichTextState()
-    var lastLoadedNoteId by remember { mutableStateOf<String?>(null) }
+    // The editor is populated exactly once, from the first persisted emission
+    // (uiState starts as an empty placeholder with the same noteId, so keying
+    // the load on noteId would fire too early and show a blank editor).
+    var editorLoaded by remember { mutableStateOf(false) }
 
-    LaunchedEffect(uiState.note.note.noteId) {
-        if (lastLoadedNoteId != uiState.note.note.noteId) {
+    LaunchedEffect(uiState.loading) {
+        if (!uiState.loading && !editorLoaded) {
             descriptionState.setMarkdown(uiState.note.note.description)
-            lastLoadedNoteId = uiState.note.note.noteId
+            editorLoaded = true
         }
     }
 
     // Autosave: persist a debounced snapshot of the editor so a crash or process
     // death never loses more than the last second of typing. Blank bodies are
-    // skipped — discarding empty notes stays an exit-time decision.
-    LaunchedEffect(lastLoadedNoteId) {
+    // skipped — discarding empty notes stays an exit-time decision. Armed only
+    // after the initial content is in the editor.
+    LaunchedEffect(editorLoaded) {
+        if (!editorLoaded) return@LaunchedEffect
         snapshotFlow { descriptionState.annotatedString.text }
             .debounce(AUTOSAVE_DEBOUNCE_MS)
             .collect { text ->
@@ -127,6 +141,8 @@ fun NoteScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
         }
     }
 
+    var showOptionsSheet by remember { mutableStateOf(false) }
+
     NoteScreenContent(
         uiState = uiState,
         descriptionState = descriptionState,
@@ -136,13 +152,25 @@ fun NoteScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
             Toast.makeText(context, noteRemovedMessage, Toast.LENGTH_LONG).show()
             backPress()
         },
-        selection = { pos ->
-            noteViewModel.onEvent(NoteEvent.SetSelectedImage(pos))
-            noteViewModel.onEvent(NoteEvent.SetCurrentMediaList(uiState.note.getUriList()))
-        },
+        selection = onOpenPreview,
         backPress = backPress,
-        navigateTo = navigateTo,
+        openOptions = { showOptionsSheet = true },
     )
+
+    if (showOptionsSheet) {
+        ModalBottomSheet(onDismissRequest = { showOptionsSheet = false }) {
+            NoteOptionsSheet(
+                onAddDoodle = {
+                    showOptionsSheet = false
+                    onOpenDoodle(null)
+                },
+                onAddImage = { chooser ->
+                    showOptionsSheet = false
+                    onOpenImage(chooser)
+                },
+            )
+        }
+    }
 }
 
 @Composable
@@ -151,9 +179,9 @@ private fun NoteScreenContent(
     descriptionState: RichTextState,
     save: () -> Unit,
     delete: () -> Unit,
-    selection: (id: Int) -> Unit,
+    selection: (index: Int) -> Unit,
     backPress: () -> Unit,
-    navigateTo: (String) -> Unit,
+    openOptions: () -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -198,7 +226,7 @@ private fun NoteScreenContent(
         bottomBar = {
             NotesBottomBar(uiState.note.note) {
                 keyboard?.hide()
-                navigateTo(Destinations.OPTIONS_ROUTE)
+                openOptions()
             }
         },
         content = { paddingValues ->
@@ -220,10 +248,7 @@ private fun NoteScreenContent(
                                     .height(150.dp)
                                     .padding(5.dp)
                                     .clip(RoundedCornerShape(5.dp))
-                                    .clickable {
-                                        selection(index)
-                                        navigateTo(Destinations.PREVIEW_ROUTE)
-                                    },
+                                    .clickable { selection(index) },
                             )
                         }
                     }

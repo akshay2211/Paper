@@ -1,10 +1,9 @@
+@file:OptIn(ExperimentalUuidApi::class)
+
 package io.ak1.paper
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.navigation.ModalBottomSheetLayout
-import androidx.compose.material.navigation.bottomSheet
-import androidx.compose.material.navigation.rememberBottomSheetNavigator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -13,8 +12,9 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import io.ak1.paper.core.designsystem.PaperTheme
-import io.ak1.paper.core.ui.Destinations
+import io.ak1.paper.domain.model.ImageChooserType
 import io.ak1.paper.domain.repository.PreferencesRepository
 import io.ak1.paper.domain.repository.THEME_DARK
 import io.ak1.paper.domain.repository.THEME_LIGHT
@@ -23,11 +23,12 @@ import io.ak1.paper.feature.home.HomeScreen
 import io.ak1.paper.feature.note.NoteScreen
 import io.ak1.paper.feature.note.doodle.DoodleScreen
 import io.ak1.paper.feature.note.image.ImageScreen
-import io.ak1.paper.feature.note.options.OptionsScreen
 import io.ak1.paper.feature.note.preview.PreviewScreen
 import io.ak1.paper.feature.search.SearchScreen
 import io.ak1.paper.feature.settings.SettingsScreen
 import org.koin.compose.koinInject
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 @Composable
 fun RootComponent() {
@@ -36,37 +37,70 @@ fun RootComponent() {
     PaperTheme(isDark) {
         Surface(color = MaterialTheme.colorScheme.background) {
             val scrollState = rememberLazyListState()
-            val bottomSheetNavigator = rememberBottomSheetNavigator()
-            val navController = rememberNavController(bottomSheetNavigator)
-            ModalBottomSheetLayout(bottomSheetNavigator) {
-                NavHost(
-                    navController = navController,
-                    startDestination = Destinations.HOME_ROUTE,
-                ) {
-                    composable(Destinations.HOME_ROUTE) {
-                        HomeScreen(isDark, scrollState) { navController.navigate(it) }
-                    }
-                    composable(Destinations.NOTE_ROUTE) {
-                        NoteScreen({ navController.navigate(it) }) { navController.navigateUp() }
-                    }
-                    composable(Destinations.SEARCH_ROUTE) {
-                        SearchScreen({ navController.navigate(it) }) { navController.navigateUp() }
-                    }
-                    composable(Destinations.SETTING_ROUTE) {
-                        SettingsScreen({ navController.navigateUp() }) { uriHandler.openUri(it) }
-                    }
-                    composable(Destinations.DOODLE_ROUTE) {
-                        DoodleScreen { navController.navigateUp() }
-                    }
-                    composable(Destinations.IMAGE_ROUTE) {
-                        ImageScreen { navController.navigateUp() }
-                    }
-                    composable(Destinations.PREVIEW_ROUTE) {
-                        PreviewScreen({ navController.navigate(it) }) { navController.navigateUp() }
-                    }
-                    bottomSheet(Destinations.OPTIONS_ROUTE) {
-                        OptionsScreen({ navController.navigate(it) }) { navController.navigateUp() }
-                    }
+            val navController = rememberNavController()
+            NavHost(
+                navController = navController,
+                startDestination = HomeRoute,
+            ) {
+                composable<HomeRoute> {
+                    HomeScreen(
+                        isDark = isDark,
+                        scrollState = scrollState,
+                        onSearch = { navController.navigate(SearchRoute) },
+                        onSettings = { navController.navigate(SettingsRoute) },
+                        onNewNote = { navController.navigate(NoteRoute(Uuid.random().toString())) },
+                        onOpenNote = { noteId -> navController.navigate(NoteRoute(noteId)) },
+                    )
+                }
+                composable<NoteRoute> { entry ->
+                    val route = entry.toRoute<NoteRoute>()
+                    NoteScreen(
+                        noteId = route.noteId,
+                        onOpenDoodle = { doodleId ->
+                            navController.navigate(DoodleRoute(route.noteId, doodleId.orEmpty()))
+                        },
+                        onOpenImage = { chooser ->
+                            navController.navigate(ImageRoute(route.noteId, chooser.name))
+                        },
+                        onOpenPreview = { index ->
+                            navController.navigate(PreviewRoute(route.noteId, index))
+                        },
+                        backPress = { navController.navigateUp() },
+                    )
+                }
+                composable<SearchRoute> {
+                    SearchScreen(
+                        onOpenNote = { noteId -> navController.navigate(NoteRoute(noteId)) },
+                        navigateUp = { navController.navigateUp() },
+                    )
+                }
+                composable<SettingsRoute> {
+                    SettingsScreen({ navController.navigateUp() }) { uriHandler.openUri(it) }
+                }
+                composable<DoodleRoute> { entry ->
+                    val route = entry.toRoute<DoodleRoute>()
+                    DoodleScreen(
+                        noteId = route.noteId,
+                        doodleId = route.doodleId,
+                    ) { navController.navigateUp() }
+                }
+                composable<ImageRoute> { entry ->
+                    val route = entry.toRoute<ImageRoute>()
+                    ImageScreen(
+                        noteId = route.noteId,
+                        chooser = ImageChooserType.valueOf(route.chooser),
+                    ) { navController.navigateUp() }
+                }
+                composable<PreviewRoute> { entry ->
+                    val route = entry.toRoute<PreviewRoute>()
+                    PreviewScreen(
+                        noteId = route.noteId,
+                        initialIndex = route.index,
+                        onEditDoodle = { doodleId ->
+                            navController.navigate(DoodleRoute(route.noteId, doodleId))
+                        },
+                        backPress = { navController.navigateUp() },
+                    )
                 }
             }
         }

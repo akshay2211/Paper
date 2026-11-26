@@ -6,7 +6,6 @@ import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
 import io.ak1.paper.domain.model.Doodle
 import io.ak1.paper.domain.model.Note
 import io.ak1.paper.domain.repository.DoodlesRepository
-import io.ak1.paper.domain.repository.LocalRepository
 import io.ak1.paper.domain.repository.NotesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,9 +24,10 @@ sealed interface DoodleEvent {
 }
 
 class DoodleViewModel(
+    private val noteId: String,
+    private val doodleId: String,
     private val notesRepository: NotesRepository,
     private val doodlesRepository: DoodlesRepository,
-    private val localRepository: LocalRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DoodleUiState(loading = true))
@@ -35,11 +35,9 @@ class DoodleViewModel(
 
     init {
         viewModelScope.launch {
-            localRepository.currentDoodleId.collect { doodleId ->
-                val doodle = doodlesRepository.getDoodleById(doodleId)
-                    ?: Doodle(attachedNoteId = localRepository.currentNote.value, rawText = "", base64Text = "")
-                _uiState.update { it.copy(doodle = doodle, loading = false) }
-            }
+            val doodle = doodleId.takeIf { it.isNotEmpty() }?.let { doodlesRepository.getDoodleById(it) }
+                ?: Doodle(attachedNoteId = noteId, rawText = "", base64Text = "")
+            _uiState.update { it.copy(doodle = doodle, loading = false) }
         }
     }
 

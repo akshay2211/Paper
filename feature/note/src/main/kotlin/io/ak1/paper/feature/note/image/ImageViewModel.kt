@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import io.ak1.paper.domain.model.Image
 import io.ak1.paper.domain.model.ImageChooserType
 import io.ak1.paper.domain.repository.ImageRepository
-import io.ak1.paper.domain.repository.LocalRepository
 import io.ak1.paper.feature.note.util.getEncodedString
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,28 +26,22 @@ sealed interface ImageEvent {
 }
 
 class ImageViewModel(
+    noteId: String,
+    chooser: ImageChooserType,
     private val imageRepository: ImageRepository,
-    private val localRepository: LocalRepository,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ImageUiState(loading = true))
+    private val _uiState = MutableStateFlow(
+        ImageUiState(
+            image = Image(attachedNoteId = noteId, imageText = ""),
+            openImageChooser = chooser,
+        ),
+    )
     val uiState: StateFlow<ImageUiState> = _uiState.asStateFlow()
-
-    init {
-        if (localRepository.currentImageId.value.isEmpty()) {
-            _uiState.update {
-                it.copy(
-                    image = Image(attachedNoteId = localRepository.currentNote.value, imageText = ""),
-                    openImageChooser = localRepository.currentImageType.value,
-                )
-            }
-        }
-    }
 
     fun onEvent(event: ImageEvent) {
         when (event) {
             is ImageEvent.ChangeImageType -> {
-                viewModelScope.launch { localRepository.saveCurrentImageType(event.type) }
                 _uiState.update { it.copy(openImageChooser = event.type) }
             }
             is ImageEvent.Save -> {

@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontFamily
 import io.ak1.paper.core.designsystem.colorArray
-import io.ak1.paper.core.ui.Destinations
 import io.ak1.paper.core.ui.NotesListComponent
 import io.ak1.paper.core.ui.PaperIconButton
 import io.ak1.paper.core.ui.generated.resources.Res
@@ -42,7 +41,14 @@ const val darkerToneIndex = 7
 const val lighterToneIndex = 1
 
 @Composable
-fun HomeScreen(isDark: Boolean, scrollState: LazyListState, navigateTo: (String) -> Unit) {
+fun HomeScreen(
+    isDark: Boolean,
+    scrollState: LazyListState,
+    onSearch: () -> Unit,
+    onSettings: () -> Unit,
+    onNewNote: () -> Unit,
+    onOpenNote: (noteId: String) -> Unit,
+) {
     val homeViewModel = koinViewModel<HomeViewModel>()
     val uiState by homeViewModel.uiState.collectAsState()
     val randomInt = koinInject<Int>()
@@ -67,12 +73,8 @@ fun HomeScreen(isDark: Boolean, scrollState: LazyListState, navigateTo: (String)
                     )
                 },
                 actions = {
-                    PaperIconButton(icon = Res.drawable.ic_search, contentDescription = "Search") {
-                        navigateTo(Destinations.SEARCH_ROUTE)
-                    }
-                    PaperIconButton(icon = Res.drawable.ic_more, contentDescription = "Settings") {
-                        navigateTo(Destinations.SETTING_ROUTE)
-                    }
+                    PaperIconButton(icon = Res.drawable.ic_search, contentDescription = "Search", onClick = onSearch)
+                    PaperIconButton(icon = Res.drawable.ic_more, contentDescription = "Settings", onClick = onSettings)
                 },
                 scrollBehavior = scrollBehavior,
             )
@@ -80,10 +82,7 @@ fun HomeScreen(isDark: Boolean, scrollState: LazyListState, navigateTo: (String)
         floatingActionButton = {
             FloatingActionButton(
                 modifier = Modifier.navigationBarsPadding(),
-                onClick = {
-                    homeViewModel.onEvent(HomeEvent.OpenNewNote)
-                    navigateTo(Destinations.NOTE_ROUTE)
-                },
+                onClick = onNewNote,
                 shape = fabShape,
                 containerColor = headerColor,
             ) {
@@ -102,10 +101,7 @@ fun HomeScreen(isDark: Boolean, scrollState: LazyListState, navigateTo: (String)
             scrollState = scrollState,
             padding = paddingValues,
             emptyHint = stringResource(Res.string.empty_notes_hint),
-            onClick = {
-                homeViewModel.onEvent(HomeEvent.OpenExistingNote(it.note.noteId))
-                navigateTo(Destinations.NOTE_ROUTE)
-            },
+            onClick = { onOpenNote(it.note.noteId) },
         )
     }
 }

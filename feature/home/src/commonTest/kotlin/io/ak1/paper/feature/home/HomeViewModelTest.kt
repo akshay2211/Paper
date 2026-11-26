@@ -14,14 +14,12 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
 
     private val notesRepository = FakeNotesRepository()
-    private val localRepository = FakeLocalRepository()
 
     @BeforeTest
     fun setUp() {
@@ -41,7 +39,7 @@ class HomeViewModelTest {
     fun uiStateReflectsRepositoryNotes() = runTest {
         notesRepository.notes.value = listOf(note("first"), note("second"))
 
-        val viewModel = HomeViewModel(localRepository, notesRepository)
+        val viewModel = HomeViewModel(notesRepository)
 
         assertEquals(listOf("first", "second"), viewModel.uiState.value.notes.map { it.note.description })
         assertFalse(viewModel.uiState.value.loading)
@@ -50,14 +48,14 @@ class HomeViewModelTest {
 
     @Test
     fun emptyRepositoryYieldsEmptyState() = runTest {
-        val viewModel = HomeViewModel(localRepository, notesRepository)
+        val viewModel = HomeViewModel(notesRepository)
 
         assertTrue(viewModel.uiState.value.isEmpty)
     }
 
     @Test
     fun repositoryUpdatesPropagateLive() = runTest {
-        val viewModel = HomeViewModel(localRepository, notesRepository)
+        val viewModel = HomeViewModel(notesRepository)
 
         notesRepository.notes.value = listOf(note("late arrival"))
 
@@ -65,23 +63,4 @@ class HomeViewModelTest {
         assertFalse(viewModel.uiState.value.isEmpty)
     }
 
-    @Test
-    fun openNewNoteSelectsAFreshId() = runTest {
-        val viewModel = HomeViewModel(localRepository, notesRepository)
-        val before = localRepository.currentNote.value
-
-        viewModel.onEvent(HomeEvent.OpenNewNote)
-
-        assertNotEquals(before, localRepository.currentNote.value)
-        assertTrue(localRepository.currentNote.value.isNotBlank())
-    }
-
-    @Test
-    fun openExistingNoteSelectsThatId() = runTest {
-        val viewModel = HomeViewModel(localRepository, notesRepository)
-
-        viewModel.onEvent(HomeEvent.OpenExistingNote("note-42"))
-
-        assertEquals("note-42", localRepository.currentNote.value)
-    }
 }
