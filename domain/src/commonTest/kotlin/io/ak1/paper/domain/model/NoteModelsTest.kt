@@ -25,12 +25,12 @@ class NoteModelsTest {
         val withMedia = NoteWithDoodleAndImage(
             note = parent,
             doodleList = listOf(
-                Doodle(attachedNoteId = parent.noteId, rawText = "{}", base64Text = "", uri = "d1", updatedOn = 10),
-                Doodle(attachedNoteId = parent.noteId, rawText = "{}", base64Text = "", uri = "d2", updatedOn = 40),
+                Doodle(attachedNoteId = parent.noteId, rawText = "{}", uri = "d1", updatedOn = 10),
+                Doodle(attachedNoteId = parent.noteId, rawText = "{}", uri = "d2", updatedOn = 40),
             ),
             imageList = listOf(
-                Image(attachedNoteId = parent.noteId, imageText = "", uri = "i1", updatedOn = 30),
-                Image(attachedNoteId = parent.noteId, imageText = "", uri = "i2", updatedOn = 20),
+                Image(attachedNoteId = parent.noteId, uri = "i1", updatedOn = 30),
+                Image(attachedNoteId = parent.noteId, uri = "i2", updatedOn = 20),
             ),
         )
 
@@ -44,8 +44,8 @@ class NoteModelsTest {
         val parent = note()
         val withMedia = NoteWithDoodleAndImage(
             note = parent,
-            doodleList = listOf(Doodle(attachedNoteId = parent.noteId, rawText = "{}", base64Text = "", uri = "d")),
-            imageList = listOf(Image(attachedNoteId = parent.noteId, imageText = "", uri = "i")),
+            doodleList = listOf(Doodle(attachedNoteId = parent.noteId, rawText = "{}", uri = "d")),
+            imageList = listOf(Image(attachedNoteId = parent.noteId, uri = "i")),
         )
 
         val byUri = withMedia.getUriList().associateBy { it.uri }

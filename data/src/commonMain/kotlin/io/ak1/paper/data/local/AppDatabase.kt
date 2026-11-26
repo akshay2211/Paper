@@ -16,11 +16,12 @@ import io.ak1.paper.data.entity.NoteEntity
 internal const val DATABASE_NAME = "database-paper"
 
 @Database(
-    version = 5,
+    version = 6,
     entities = [NoteEntity::class, DoodleEntity::class, ImageEntity::class, FolderEntity::class],
     autoMigrations = [
         AutoMigration(from = 3, to = 4, spec = AppDatabase.MIGRATION_3_4::class),
         AutoMigration(from = 4, to = 5, spec = AppDatabase.MIGRATION_4_5::class),
+        AutoMigration(from = 5, to = 6, spec = AppDatabase.MIGRATION_5_6::class),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -38,6 +39,12 @@ abstract class AppDatabase : RoomDatabase() {
     class MIGRATION_3_4 : AutoMigrationSpec
 
     class MIGRATION_4_5 : AutoMigrationSpec
+
+    // Media blobs moved to files referenced by uri; the inline base64 copies
+    // were written but never read.
+    @DeleteColumn(tableName = "doodle_table", columnName = "base64Text")
+    @DeleteColumn(tableName = "image_table", columnName = "imageText")
+    class MIGRATION_5_6 : AutoMigrationSpec
 }
 
 // The Room compiler generates the `actual` implementations per target.

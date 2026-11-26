@@ -1,13 +1,11 @@
 package io.ak1.paper.feature.note.image
 
-import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.ak1.paper.domain.model.Image
 import io.ak1.paper.domain.model.ImageChooserType
 import io.ak1.paper.domain.repository.ImageRepository
-import io.ak1.paper.feature.note.util.getEncodedString
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,14 +13,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class ImageUiState(
-    val image: Image = Image(attachedNoteId = "", imageText = ""),
+    val image: Image = Image(attachedNoteId = ""),
     val openImageChooser: ImageChooserType = ImageChooserType.NONE,
     val loading: Boolean = false,
 )
 
 sealed interface ImageEvent {
     data class ChangeImageType(val type: ImageChooserType) : ImageEvent
-    data class Save(val uri: Uri?, val bitmap: Bitmap?) : ImageEvent
+    data class Save(val uri: Uri?) : ImageEvent
 }
 
 class ImageViewModel(
@@ -33,7 +31,7 @@ class ImageViewModel(
 
     private val _uiState = MutableStateFlow(
         ImageUiState(
-            image = Image(attachedNoteId = noteId, imageText = ""),
+            image = Image(attachedNoteId = noteId),
             openImageChooser = chooser,
         ),
     )
@@ -45,15 +43,8 @@ class ImageViewModel(
                 _uiState.update { it.copy(openImageChooser = event.type) }
             }
             is ImageEvent.Save -> {
-                val encoded = event.bitmap?.getEncodedString() ?: return
-                _uiState.update {
-                    it.copy(
-                        image = it.image.copy(
-                            imageText = encoded,
-                            uri = event.uri.toString(),
-                        ),
-                    )
-                }
+                val uri = event.uri ?: return
+                _uiState.update { it.copy(image = it.image.copy(uri = uri.toString())) }
                 viewModelScope.launch { imageRepository.create(_uiState.value.image) }
             }
         }

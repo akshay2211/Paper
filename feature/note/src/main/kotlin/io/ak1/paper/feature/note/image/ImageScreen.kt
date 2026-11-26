@@ -83,7 +83,7 @@ fun ImageScreen(noteId: String, chooser: ImageChooserType, backPress: () -> Unit
                 actions = {
                     PaperIconButton(icon = Res.drawable.ic_check) {
                         val uri = context.saveImage(bitmap.value, uiState.image.imageId)
-                        imageViewModel.onEvent(ImageEvent.Save(uri, bitmap.value))
+                        imageViewModel.onEvent(ImageEvent.Save(uri))
                         backPress()
                     }
                     PaperIconButton(icon = Res.drawable.ic_trash) {}

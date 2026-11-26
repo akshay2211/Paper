@@ -32,7 +32,6 @@ internal fun DoodleEntity.toDomain(): Doodle = Doodle(
     doodleId = doodleid,
     attachedNoteId = attachedNoteId,
     rawText = rawText,
-    base64Text = base64Text,
     uri = uri,
     createdOn = createdOn,
     updatedOn = updatedOn,
@@ -41,7 +40,6 @@ internal fun DoodleEntity.toDomain(): Doodle = Doodle(
 internal fun Doodle.toEntity(): DoodleEntity = DoodleEntity(
     attachedNoteId = attachedNoteId,
     rawText = rawText,
-    base64Text = base64Text,
     uri = uri,
 ).also {
     it.doodleid = doodleId
@@ -52,7 +50,6 @@ internal fun Doodle.toEntity(): DoodleEntity = DoodleEntity(
 internal fun ImageEntity.toDomain(): Image = Image(
     imageId = imageId,
     attachedNoteId = attachedNoteId,
-    imageText = imageText,
     imageDesc = imageDesc,
     uri = uri,
     createdOn = createdOn,
@@ -61,7 +58,6 @@ internal fun ImageEntity.toDomain(): Image = Image(
 
 internal fun Image.toEntity(): ImageEntity = ImageEntity(
     attachedNoteId = attachedNoteId,
-    imageText = imageText,
     imageDesc = imageDesc,
     uri = uri,
 ).also {

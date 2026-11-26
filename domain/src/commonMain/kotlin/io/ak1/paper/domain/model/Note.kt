@@ -24,7 +24,6 @@ data class Doodle(
     val doodleId: String = newId(),
     val attachedNoteId: String,
     val rawText: String,
-    val base64Text: String,
     val uri: String = "",
     val createdOn: Long = now(),
     val updatedOn: Long = now(),
@@ -33,7 +32,6 @@ data class Doodle(
 data class Image(
     val imageId: String = newId(),
     val attachedNoteId: String,
-    val imageText: String,
     val imageDesc: String? = null,
     val uri: String = "",
     val createdOn: Long = now(),

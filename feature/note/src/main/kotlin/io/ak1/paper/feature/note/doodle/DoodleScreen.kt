@@ -60,7 +60,6 @@ import io.ak1.paper.core.ui.generated.resources.ic_text
 import io.ak1.paper.core.ui.generated.resources.ic_trash
 import io.ak1.paper.core.ui.generated.resources.ic_undo
 import io.ak1.paper.domain.model.Doodle
-import io.ak1.paper.feature.note.util.getEncodedString
 import io.ak1.paper.feature.note.util.saveImage
 import io.ak1.rangvikalp.HexRow
 import io.ak1.rangvikalp.PresetSwatches
@@ -102,9 +101,8 @@ fun DoodleScreen(noteId: String, doodleId: String, backPress: () -> Unit) {
     DoodleScreenContent(
         doodle = uiState.doodle,
         drawController = drawController,
-        save = { base64, json, uri ->
+        save = { json, uri ->
             val newDoodle = uiState.doodle.copy(
-                base64Text = base64,
                 rawText = json,
                 uri = uri?.toString().orEmpty(),
             )
@@ -131,7 +129,7 @@ fun DoodleScreen(noteId: String, doodleId: String, backPress: () -> Unit) {
 private fun DoodleScreenContent(
     doodle: Doodle,
     drawController: DrawController,
-    save: (base64: String, json: String, uri: android.net.Uri?) -> Unit,
+    save: (json: String, uri: android.net.Uri?) -> Unit,
     delete: () -> Unit,
     backPress: () -> Unit,
 ) {
@@ -246,11 +244,11 @@ private fun DoodleScreenContent(
                 modifier = Modifier.fillMaxSize(),
                 backgroundColor = defaultBgColor.value,
                 bitmapCallback = { bitmap, _ ->
-                    val base64 = bitmap?.asAndroidBitmap()?.getEncodedString().orEmpty()
+
                     val uri = context.saveImage(bitmap?.asAndroidBitmap(), doodle.doodleId)
                     val list = drawController.exportPath()
                     val json = gsonBuilder.toJson(list)
-                    save(base64, json, uri)
+                    save(json, uri)
                 },
             ) { undo, redo ->
                 colorBarVisibility = false

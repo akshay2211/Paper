@@ -3,36 +3,17 @@ package io.ak1.paper.feature.note.util
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import android.util.Base64
 import androidx.compose.runtime.MutableState
 import androidx.core.content.FileProvider
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
-fun Bitmap.getEncodedString(): String? = Base64.encodeToString(
-    ByteArrayOutputStream().apply {
-        val w = 360
-        val h = this@getEncodedString.height * w / this@getEncodedString.width
-        Bitmap.createScaledBitmap(this@getEncodedString, w, h, false)
-            .compress(Bitmap.CompressFormat.PNG, 99, this)
-    }.toByteArray(),
-    Base64.NO_WRAP,
-)
-
-@Throws(IllegalArgumentException::class)
-fun String.convertToBitmap(): Bitmap? {
-    val bytes = Base64.decode(this, Base64.NO_WRAP)
-    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-}
 
 fun Context.clickImage(currentPhotoPath: MutableState<String>, callback: (Uri) -> Unit) {
     val photoFile: File? = try {

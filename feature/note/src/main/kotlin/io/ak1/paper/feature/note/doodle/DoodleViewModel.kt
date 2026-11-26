@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class DoodleUiState(
-    val doodle: Doodle = Doodle(attachedNoteId = "", rawText = "", base64Text = ""),
+    val doodle: Doodle = Doodle(attachedNoteId = "", rawText = ""),
     val loading: Boolean = false,
 )
 
@@ -36,7 +36,7 @@ class DoodleViewModel(
     init {
         viewModelScope.launch {
             val doodle = doodleId.takeIf { it.isNotEmpty() }?.let { doodlesRepository.getDoodleById(it) }
-                ?: Doodle(attachedNoteId = noteId, rawText = "", base64Text = "")
+                ?: Doodle(attachedNoteId = noteId, rawText = "")
             _uiState.update { it.copy(doodle = doodle, loading = false) }
         }
     }

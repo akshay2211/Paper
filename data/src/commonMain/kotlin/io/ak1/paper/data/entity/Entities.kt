@@ -34,7 +34,6 @@ data class NoteEntity(
 data class DoodleEntity(
     var attachedNoteId: String,
     var rawText: String,
-    var base64Text: String,
     @ColumnInfo(defaultValue = "") var uri: String,
 ) : ParentEntity() {
     @PrimaryKey
@@ -44,7 +43,6 @@ data class DoodleEntity(
 @Entity(tableName = "image_table", indices = [Index(value = ["imageId"], unique = true)])
 data class ImageEntity(
     var attachedNoteId: String,
-    var imageText: String,
     var imageDesc: String?,
     @ColumnInfo(defaultValue = "") var uri: String,
 ) : ParentEntity() {
