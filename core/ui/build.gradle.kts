@@ -32,5 +32,8 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.coil.network.okhttp)
         }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
     }
 }
