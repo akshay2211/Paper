@@ -249,10 +249,10 @@ private fun NoteScreenContent(
 private fun NotesTopBar(backPress: () -> Unit, save: () -> Unit, showDialog: () -> Unit) {
     TopAppBar(
         title = {},
-        navigationIcon = { PaperIconButton(icon = Res.drawable.ic_back, onClick = backPress) },
+        navigationIcon = { PaperIconButton(icon = Res.drawable.ic_back, contentDescription = "Back", onClick = backPress) },
         actions = {
-            PaperIconButton(icon = Res.drawable.ic_check, onClick = save)
-            PaperIconButton(icon = Res.drawable.ic_trash, onClick = showDialog)
+            PaperIconButton(icon = Res.drawable.ic_check, contentDescription = "Save note", onClick = save)
+            PaperIconButton(icon = Res.drawable.ic_trash, contentDescription = "Delete note", onClick = showDialog)
         },
     )
 }
@@ -279,7 +279,7 @@ private fun NotesBottomBar(note: Note, onClick: () -> Unit) {
                     modifier = Modifier.padding(8.dp, 0.dp),
                 )
                 Spacer(modifier = Modifier.weight(1f, true))
-                PaperIconButton(icon = Res.drawable.ic_more, onClick = onClick)
+                PaperIconButton(icon = Res.drawable.ic_more, contentDescription = "Note options", onClick = onClick)
             }
         }
     }

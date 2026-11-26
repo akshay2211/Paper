@@ -154,9 +154,9 @@ private fun DoodleScreenContent(
             TopAppBar(
                 modifier = Modifier.statusBarsPadding(),
                 title = { Text(text = "Doodle", color = MaterialTheme.colorScheme.primary) },
-                navigationIcon = { PaperIconButton(icon = Res.drawable.ic_back, onClick = backPress) },
+                navigationIcon = { PaperIconButton(icon = Res.drawable.ic_back, contentDescription = "Back", onClick = backPress) },
                 actions = {
-                    PaperIconButton(icon = Res.drawable.ic_check) {
+                    PaperIconButton(icon = Res.drawable.ic_check, contentDescription = "Save doodle") {
                         if (drawController.exportPath().path.isNotEmpty()) {
                             if (colorBarVisibility) {
                                 colorBarVisibility = false
@@ -168,7 +168,7 @@ private fun DoodleScreenContent(
                             drawController.saveBitmap()
                         } else backPress()
                     }
-                    PaperIconButton(icon = Res.drawable.ic_trash) {
+                    PaperIconButton(icon = Res.drawable.ic_trash, contentDescription = "Delete doodle") {
                         if (doodle.rawText.isNotBlank()) delete() else backPress()
                     }
                 },
@@ -180,11 +180,12 @@ private fun DoodleScreenContent(
                     containerColor = Color.Transparent,
                     tonalElevation = 0.dp,
                 ) {
-                    PaperIconButton(icon = Res.drawable.ic_undo, enabled = undoCount.value != 0) { drawController.unDo() }
-                    PaperIconButton(icon = Res.drawable.ic_redo, enabled = redoCount.value != 0) { drawController.reDo() }
+                    PaperIconButton(icon = Res.drawable.ic_undo, contentDescription = "Undo", enabled = undoCount.value != 0) { drawController.unDo() }
+                    PaperIconButton(icon = Res.drawable.ic_redo, contentDescription = "Redo", enabled = redoCount.value != 0) { drawController.reDo() }
                     Spacer(modifier = Modifier.weight(1f, fill = true))
                     PaperIconButton(
                         icon = Res.drawable.ic_color,
+                        contentDescription = "Background color",
                         tint = defaultBgColor.value,
                         border = defaultBgColor.value == drawController.bgColor,
                     ) {
@@ -196,7 +197,7 @@ private fun DoodleScreenContent(
                         colorIsBg = true
                         drawController.changeBgColor(defaultBgColor.value)
                     }
-                    PaperIconButton(icon = Res.drawable.ic_text, tint = defaultTextColor.value) {
+                    PaperIconButton(icon = Res.drawable.ic_text, contentDescription = "Stroke color", tint = defaultTextColor.value) {
                         colorBarVisibility = when {
                             !colorBarVisibility -> true
                             colorIsBg -> true

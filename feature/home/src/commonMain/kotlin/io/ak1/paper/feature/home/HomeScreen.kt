@@ -66,10 +66,10 @@ fun HomeScreen(isDark: Boolean, scrollState: LazyListState, navigateTo: (String)
                     )
                 },
                 actions = {
-                    PaperIconButton(icon = Res.drawable.ic_search) {
+                    PaperIconButton(icon = Res.drawable.ic_search, contentDescription = "Search") {
                         navigateTo(Destinations.SEARCH_ROUTE)
                     }
-                    PaperIconButton(icon = Res.drawable.ic_more) {
+                    PaperIconButton(icon = Res.drawable.ic_more, contentDescription = "Settings") {
                         navigateTo(Destinations.SETTING_ROUTE)
                     }
                 },
@@ -88,7 +88,7 @@ fun HomeScreen(isDark: Boolean, scrollState: LazyListState, navigateTo: (String)
             ) {
                 Image(
                     painter = painterResource(Res.drawable.ic_feather),
-                    contentDescription = null,
+                    contentDescription = "New note",
                     colorFilter = ColorFilter.tint(tintColor),
                 )
             }

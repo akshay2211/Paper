@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,7 +75,7 @@ fun SettingsScreen(navigateUp: () -> Unit, openWith: (String) -> Unit) {
                     )
                 },
                 navigationIcon = {
-                    PaperIconButton(icon = Res.drawable.ic_back) { navigateUp() }
+                    PaperIconButton(icon = Res.drawable.ic_back, contentDescription = "Back") { navigateUp() }
                 },
             )
         },
@@ -121,6 +122,7 @@ fun SettingsScreen(navigateUp: () -> Unit, openWith: (String) -> Unit) {
                         )
                     }
                     Switch(
+                        modifier = Modifier.testTag("switch_theme"),
                         colors = SwitchDefaults.colors(uncheckedThumbColor = MaterialTheme.colorScheme.secondary),
                         onCheckedChange = { checked ->
                             coroutineScope.launch {
@@ -157,6 +159,7 @@ fun SettingsScreen(navigateUp: () -> Unit, openWith: (String) -> Unit) {
                             )
                         }
                         Switch(
+                            modifier = Modifier.testTag("switch_dark_mode"),
                             colors = SwitchDefaults.colors(uncheckedThumbColor = MaterialTheme.colorScheme.secondary),
                             onCheckedChange = { checked ->
                                 coroutineScope.launch {

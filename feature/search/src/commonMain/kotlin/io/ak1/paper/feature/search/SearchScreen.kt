@@ -61,11 +61,11 @@ fun SearchScreen(navigateTo: (String) -> Unit, navigateUp: () -> Unit) {
                 },
                 placeholder = { Text(text = "Search", style = MaterialTheme.typography.headlineSmall) },
                 leadingIcon = {
-                    PaperIconButton(icon = Res.drawable.ic_back) { navigateUp() }
+                    PaperIconButton(icon = Res.drawable.ic_back, contentDescription = "Back") { navigateUp() }
                 },
                 trailingIcon = {
                     if (query.value.isNotEmpty()) {
-                        PaperIconButton(icon = Res.drawable.ic_x) {
+                        PaperIconButton(icon = Res.drawable.ic_x, contentDescription = "Clear query") {
                             query.value = ""
                             viewModel.onEvent(SearchEvent.SetQuery(""))
                         }

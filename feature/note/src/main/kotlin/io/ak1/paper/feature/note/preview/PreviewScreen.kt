@@ -68,15 +68,15 @@ fun PreviewScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
         TopAppBar(
             modifier = Modifier.statusBarsPadding(),
             title = {},
-            navigationIcon = { PaperIconButton(icon = Res.drawable.ic_back, onClick = backPress) },
+            navigationIcon = { PaperIconButton(icon = Res.drawable.ic_back, contentDescription = "Back", onClick = backPress) },
             actions = {
                 if (item?.isDoodle == true) {
-                    PaperIconButton(icon = Res.drawable.ic_edit) {
+                    PaperIconButton(icon = Res.drawable.ic_edit, contentDescription = "Edit doodle") {
                         previewViewModel.onEvent(PreviewEvent.SetDoodleId(item.id))
                         navigateTo(Destinations.DOODLE_ROUTE)
                     }
                 }
-                PaperIconButton(icon = Res.drawable.ic_trash) {
+                PaperIconButton(icon = Res.drawable.ic_trash, contentDescription = "Delete media") {
                     item?.let {
                         previewViewModel.onEvent(PreviewEvent.DeleteMedia(it.isDoodle, it.id))
                     }
