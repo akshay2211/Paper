@@ -2,11 +2,16 @@
 
 package io.ak1.paper
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.navigation.compose.NavHost
@@ -31,16 +36,26 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 @Composable
-fun RootComponent() {
+fun RootComponent(startNoteId: String? = null) {
     val isDark = isSystemInDarkThemeCustom()
     val uriHandler = LocalUriHandler.current
     PaperTheme(isDark) {
         Surface(color = MaterialTheme.colorScheme.background) {
             val scrollState = rememberLazyListState()
             val navController = rememberNavController()
+
+            // share-intent / launcher-shortcut entry: land on home, open the editor
+            LaunchedEffect(startNoteId) {
+                if (startNoteId != null) navController.navigate(NoteRoute(startNoteId))
+            }
+
             NavHost(
                 navController = navController,
                 startDestination = HomeRoute,
+                enterTransition = { slideInHorizontally(initialOffsetX = { it / 4 }) + fadeIn() },
+                exitTransition = { fadeOut() },
+                popEnterTransition = { fadeIn() },
+                popExitTransition = { slideOutHorizontally(targetOffsetX = { it / 4 }) + fadeOut() },
             ) {
                 composable<HomeRoute> {
                     HomeScreen(
