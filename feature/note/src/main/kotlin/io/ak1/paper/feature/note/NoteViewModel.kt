@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+const val AUTOSAVE_DEBOUNCE_MS = 1_000L
+
 data class NoteUiState(
     val note: NoteWithDoodleAndImage = emptyNote(),
     val loading: Boolean = false,

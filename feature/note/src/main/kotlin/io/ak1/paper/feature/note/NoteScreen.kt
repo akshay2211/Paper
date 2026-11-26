@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
 
 package io.ak1.paper.feature.note
 
@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,6 +78,8 @@ import io.ak1.paper.core.ui.timeAgoInSeconds
 import io.ak1.paper.domain.model.Note
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
 import io.ak1.paper.domain.model.getUriList
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -94,6 +97,21 @@ fun NoteScreen(navigateTo: (String) -> Unit, backPress: () -> Unit) {
             descriptionState.setMarkdown(uiState.note.note.description)
             lastLoadedNoteId = uiState.note.note.noteId
         }
+    }
+
+    // Autosave: persist a debounced snapshot of the editor so a crash or process
+    // death never loses more than the last second of typing. Blank bodies are
+    // skipped — discarding empty notes stays an exit-time decision.
+    LaunchedEffect(lastLoadedNoteId) {
+        snapshotFlow { descriptionState.annotatedString.text }
+            .debounce(AUTOSAVE_DEBOUNCE_MS)
+            .collect { text ->
+                val latest = noteViewModel.uiState.value.note.note
+                val body = descriptionState.toMarkdown().trim()
+                if (text.isNotBlank() && body != latest.description) {
+                    noteViewModel.onEvent(NoteEvent.SaveNote(latest.copy(description = body)))
+                }
+            }
     }
 
     fun currentBody() = descriptionState.toMarkdown().trim()
