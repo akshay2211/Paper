@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import io.ak1.paper.domain.repository.NotesRepository
 import io.ak1.paper.feature.note.AUTOSAVE_DEBOUNCE_MS
 import kotlinx.coroutines.flow.first
@@ -15,7 +17,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koin.core.context.GlobalContext
-import org.robolectric.shadows.ShadowToast
 
 class NoteCrudTest : PaperUiTest() {
 
@@ -97,7 +98,37 @@ class NoteCrudTest : PaperUiTest() {
         composeRule.onNodeWithText("OK").performClick()
 
         waitForTextGone("note to delete")
-        assertEquals("Note Deleted", ShadowToast.getTextOfLatestToast())
+        // undo-able snackbar on home instead of a terminal toast
+        waitForText("Note deleted")
+        composeRule.onNodeWithText("Undo").assertIsDisplayed()
+    }
+
+    @Test
+    fun undoRestoresDeletedNote() {
+        seedNote("nearly lost")
+        waitForText("nearly lost")
+
+        composeRule.onNodeWithText("nearly lost", substring = true).performClick()
+        waitForContentDescription("Delete note")
+        composeRule.onNodeWithContentDescription("Delete note").performClick()
+        waitForText("Remove saved note")
+        composeRule.onNodeWithText("OK").performClick()
+        waitForText("Note deleted")
+
+        composeRule.onNodeWithText("Undo").performClick()
+
+        waitForText("nearly lost")
+    }
+
+    @Test
+    fun swipeToDeleteShowsUndoSnackbar() {
+        seedNote("swiped away")
+        waitForText("swiped away")
+
+        composeRule.onNodeWithText("swiped away", substring = true).performTouchInput { swipeLeft() }
+
+        waitForText("Note deleted")
+        waitForTextGone("swiped away")
     }
 
     @Test

@@ -11,11 +11,16 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -30,6 +35,8 @@ import io.ak1.paper.core.ui.generated.resources.ic_feather
 import io.ak1.paper.core.ui.generated.resources.ic_more
 import io.ak1.paper.core.ui.generated.resources.ic_search
 import io.ak1.paper.core.ui.generated.resources.lavishly_yours_regular
+import io.ak1.paper.core.ui.generated.resources.note_deleted
+import io.ak1.paper.core.ui.generated.resources.undo
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -51,6 +58,22 @@ fun HomeScreen(
 ) {
     val homeViewModel = koinViewModel<HomeViewModel>()
     val uiState by homeViewModel.uiState.collectAsState()
+    val pendingDeletion by homeViewModel.pendingDeletion.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val noteDeletedLabel = stringResource(Res.string.note_deleted)
+    val undoLabel = stringResource(Res.string.undo)
+
+    LaunchedEffect(pendingDeletion) {
+        if (pendingDeletion == null) return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = noteDeletedLabel,
+            actionLabel = undoLabel,
+        )
+        when (result) {
+            SnackbarResult.ActionPerformed -> homeViewModel.onEvent(HomeEvent.UndoDelete)
+            SnackbarResult.Dismissed -> homeViewModel.onEvent(HomeEvent.DismissUndo)
+        }
+    }
     val randomInt = koinInject<Int>()
     val appName = stringResource(Res.string.app_name)
 
@@ -62,6 +85,7 @@ fun HomeScreen(
         modifier = Modifier
             .navigationBarsPadding()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -101,6 +125,7 @@ fun HomeScreen(
             scrollState = scrollState,
             padding = paddingValues,
             emptyHint = stringResource(Res.string.empty_notes_hint),
+            onDelete = { homeViewModel.onEvent(HomeEvent.DeleteNote(it)) },
             onClick = { onOpenNote(it.note.noteId) },
         )
     }

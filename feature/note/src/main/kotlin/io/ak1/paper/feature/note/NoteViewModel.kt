@@ -6,6 +6,7 @@ import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
 import io.ak1.paper.domain.model.Note
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
 import io.ak1.paper.domain.repository.NotesRepository
+import io.ak1.paper.domain.repository.UndoableNoteDeletion
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,12 +30,18 @@ fun emptyNote(id: String): NoteWithDoodleAndImage = NoteWithDoodleAndImage(
 
 sealed interface NoteEvent {
     data class SaveNote(val note: Note) : NoteEvent
-    data class DeleteNote(val note: Note) : NoteEvent
+
+    /** User-initiated delete — undoable via the home screen snackbar. */
+    data class DeleteNote(val note: NoteWithDoodleAndImage) : NoteEvent
+
+    /** Silent cleanup of an empty note on exit — not undoable, no snackbar. */
+    data class DiscardNote(val note: Note) : NoteEvent
 }
 
 class NoteViewModel(
     val noteId: String,
     private val notesRepository: NotesRepository,
+    private val undoableDeletion: UndoableNoteDeletion,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(NoteUiState(note = emptyNote(noteId), loading = true))
@@ -54,6 +61,9 @@ class NoteViewModel(
                 notesRepository.create(event.note.copy(updatedOn = System.currentTimeMillis()))
             }
             is NoteEvent.DeleteNote -> viewModelScope.launch {
+                undoableDeletion.delete(event.note)
+            }
+            is NoteEvent.DiscardNote -> viewModelScope.launch {
                 notesRepository.delete(event.note.noteId)
             }
         }

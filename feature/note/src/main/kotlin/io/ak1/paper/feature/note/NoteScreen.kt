@@ -2,7 +2,6 @@
 
 package io.ak1.paper.feature.note
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -51,7 +50,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -73,7 +71,6 @@ import io.ak1.paper.core.ui.generated.resources.ic_back
 import io.ak1.paper.core.ui.generated.resources.ic_check
 import io.ak1.paper.core.ui.generated.resources.ic_more
 import io.ak1.paper.core.ui.generated.resources.ic_trash
-import io.ak1.paper.core.ui.generated.resources.note_removed
 import io.ak1.paper.core.ui.timeAgoInSeconds
 import io.ak1.paper.domain.model.ImageChooserType
 import io.ak1.paper.domain.model.Note
@@ -82,7 +79,6 @@ import io.ak1.paper.domain.model.getUriList
 import io.ak1.paper.feature.note.options.NoteOptionsSheet
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -96,8 +92,6 @@ fun NoteScreen(
 ) {
     val noteViewModel = koinViewModel<NoteViewModel>(parameters = { parametersOf(noteId) })
     val uiState by noteViewModel.uiState.collectAsState()
-    val context = LocalContext.current
-    val noteRemovedMessage = stringResource(Res.string.note_removed)
     val descriptionState = rememberRichTextState()
     // The editor is populated exactly once, from the first persisted emission
     // (uiState starts as an empty placeholder with the same noteId, so keying
@@ -137,7 +131,7 @@ fun NoteScreen(
             noteViewModel.onEvent(NoteEvent.SaveNote(note.note.copy(description = body)))
         }
         if (currentBodyIsEmpty() && note.doodleList.isEmpty() && note.imageList.isEmpty()) {
-            noteViewModel.onEvent(NoteEvent.DeleteNote(note.note))
+            noteViewModel.onEvent(NoteEvent.DiscardNote(note.note))
         }
     }
 
@@ -148,8 +142,8 @@ fun NoteScreen(
         descriptionState = descriptionState,
         save = { saveAndExit(uiState.note) },
         delete = {
-            noteViewModel.onEvent(NoteEvent.DeleteNote(uiState.note.note))
-            Toast.makeText(context, noteRemovedMessage, Toast.LENGTH_LONG).show()
+            // undo snackbar is shown by the home screen, which observes the deletion
+            noteViewModel.onEvent(NoteEvent.DeleteNote(uiState.note))
             backPress()
         },
         selection = onOpenPreview,

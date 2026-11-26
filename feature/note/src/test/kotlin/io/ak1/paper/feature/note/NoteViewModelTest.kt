@@ -4,6 +4,9 @@ import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
 import io.ak1.paper.domain.model.Note
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
 import io.ak1.paper.domain.repository.NotesRepository
+import io.ak1.paper.domain.repository.UndoableNoteDeletion
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -44,10 +47,30 @@ private class FakeNotesRepository : NotesRepository {
         notes.map { list -> list.find { it.note.noteId == noteId } }
 }
 
+private class FakeUndoableNoteDeletion : UndoableNoteDeletion {
+    private val _pending = MutableStateFlow<NoteWithDoodleAndImage?>(null)
+    override val pending: StateFlow<NoteWithDoodleAndImage?> = _pending.asStateFlow()
+    val deleted = mutableListOf<String>()
+
+    override suspend fun delete(note: NoteWithDoodleAndImage) {
+        _pending.value = note
+        deleted += note.note.noteId
+    }
+
+    override suspend fun undo() {
+        _pending.value = null
+    }
+
+    override fun clear() {
+        _pending.value = null
+    }
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class NoteViewModelTest {
 
     private val notesRepository = FakeNotesRepository()
+    private val undoableDeletion = FakeUndoableNoteDeletion()
 
     @Before
     fun setUp() {
@@ -69,14 +92,14 @@ class NoteViewModelTest {
     fun loadsTheNoteForItsId() = runTest {
         val existing = persisted("hello world")
 
-        val viewModel = NoteViewModel(existing.note.noteId, notesRepository)
+        val viewModel = NoteViewModel(existing.note.noteId, notesRepository, undoableDeletion)
 
         assertEquals("hello world", viewModel.uiState.value.note.note.description)
     }
 
     @Test
     fun fallsBackToEmptyNoteForUnknownId() = runTest {
-        val viewModel = NoteViewModel("missing-id", notesRepository)
+        val viewModel = NoteViewModel("missing-id", notesRepository, undoableDeletion)
 
         val state = viewModel.uiState.value.note
         assertEquals("missing-id", state.note.noteId)
@@ -86,7 +109,7 @@ class NoteViewModelTest {
     @Test
     fun externalUpdatesToTheNotePropagate() = runTest {
         val existing = persisted("before")
-        val viewModel = NoteViewModel(existing.note.noteId, notesRepository)
+        val viewModel = NoteViewModel(existing.note.noteId, notesRepository, undoableDeletion)
 
         notesRepository.notes.value = listOf(
             NoteWithDoodleAndImage(note = existing.note.copy(description = "after")),
@@ -97,7 +120,7 @@ class NoteViewModelTest {
 
     @Test
     fun saveNotePersistsWithFreshTimestamp() = runTest {
-        val viewModel = NoteViewModel("some-id", notesRepository)
+        val viewModel = NoteViewModel("some-id", notesRepository, undoableDeletion)
         val note = Note(folderId = DEFAULT_FOLDER_ID, description = "draft", updatedOn = 1L)
 
         viewModel.onEvent(NoteEvent.SaveNote(note))
@@ -108,12 +131,24 @@ class NoteViewModelTest {
     }
 
     @Test
-    fun deleteNoteRemovesIt() = runTest {
+    fun deleteNoteGoesThroughTheUndoableService() = runTest {
         val existing = persisted("to delete")
-        val viewModel = NoteViewModel(existing.note.noteId, notesRepository)
+        val viewModel = NoteViewModel(existing.note.noteId, notesRepository, undoableDeletion)
 
-        viewModel.onEvent(NoteEvent.DeleteNote(existing.note))
+        viewModel.onEvent(NoteEvent.DeleteNote(existing))
+
+        assertEquals(listOf(existing.note.noteId), undoableDeletion.deleted)
+        assertTrue(notesRepository.deleted.isEmpty())
+    }
+
+    @Test
+    fun discardDeletesSilently() = runTest {
+        val existing = persisted("empty leftover")
+        val viewModel = NoteViewModel(existing.note.noteId, notesRepository, undoableDeletion)
+
+        viewModel.onEvent(NoteEvent.DiscardNote(existing.note))
 
         assertEquals(listOf(existing.note.noteId), notesRepository.deleted)
+        assertTrue(undoableDeletion.deleted.isEmpty())
     }
 }

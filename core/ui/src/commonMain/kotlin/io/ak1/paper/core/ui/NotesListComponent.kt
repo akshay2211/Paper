@@ -17,8 +17,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +36,7 @@ import io.ak1.paper.core.ui.generated.resources.Res
 import io.ak1.paper.core.ui.generated.resources.ic_not_found
 import io.ak1.paper.core.ui.generated.resources.ic_not_found_three
 import io.ak1.paper.core.ui.generated.resources.ic_not_found_tint
+import io.ak1.paper.core.ui.generated.resources.ic_trash
 import io.ak1.paper.core.ui.generated.resources.image_desc
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
 import io.ak1.paper.domain.model.getUriList
@@ -46,11 +51,18 @@ fun NotesListComponent(
     scrollState: LazyListState = rememberLazyListState(),
     padding: PaddingValues,
     emptyHint: String? = null,
+    onDelete: ((NoteWithDoodleAndImage) -> Unit)? = null,
     onClick: (NoteWithDoodleAndImage) -> Unit,
 ) {
     Column {
         LazyColumn(modifier = Modifier.padding(padding), state = scrollState) {
-            items(notes, key = { it.note.noteId }) { element -> NoteView(element) { onClick(it) } }
+            items(notes, key = { it.note.noteId }) { element ->
+                if (onDelete == null) {
+                    NoteView(element) { onClick(it) }
+                } else {
+                    SwipeToDeleteNote(element, onDelete) { onClick(it) }
+                }
+            }
         }
         if (isEmpty) {
             Column(
@@ -84,6 +96,49 @@ fun PlaceHolderBox(modifier: Modifier, colorFilter: ColorFilter) {
         Image(painter = painterResource(Res.drawable.ic_not_found), contentDescription = desc, alignment = Alignment.Center, modifier = fillMax)
         Image(painter = painterResource(Res.drawable.ic_not_found_tint), contentDescription = desc, alignment = Alignment.Center, modifier = fillMax, colorFilter = colorFilter)
         Image(painter = painterResource(Res.drawable.ic_not_found_three), contentDescription = desc, alignment = Alignment.Center, modifier = fillMax)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeToDeleteNote(
+    element: NoteWithDoodleAndImage,
+    onDelete: (NoteWithDoodleAndImage) -> Unit,
+    onClick: (NoteWithDoodleAndImage) -> Unit,
+) {
+    val dismissState = rememberSwipeToDismissBoxState(
+        // report the delete and snap back: the row disappears when the data updates
+        confirmValueChange = { value ->
+            if (value != SwipeToDismissBoxValue.Settled) onDelete(element)
+            false
+        },
+    )
+    SwipeToDismissBox(
+        state = dismissState,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp, 8.dp),
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_trash),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier
+                        .align(
+                            if (dismissState.dismissDirection == SwipeToDismissBoxValue.StartToEnd) {
+                                Alignment.CenterStart
+                            } else {
+                                Alignment.CenterEnd
+                            },
+                        )
+                        .padding(24.dp, 0.dp),
+                )
+            }
+        },
+    ) {
+        NoteView(element, onClick)
     }
 }
 

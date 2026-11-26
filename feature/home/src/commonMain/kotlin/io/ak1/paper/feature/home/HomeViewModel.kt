@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
 import io.ak1.paper.domain.repository.NotesRepository
+import io.ak1.paper.domain.repository.UndoableNoteDeletion
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,9 +18,18 @@ data class HomeUiState(
     val isEmpty get() = !loading && notes.isEmpty()
 }
 
+sealed interface HomeEvent {
+    data class DeleteNote(val note: NoteWithDoodleAndImage) : HomeEvent
+    data object UndoDelete : HomeEvent
+    data object DismissUndo : HomeEvent
+}
+
 class HomeViewModel(
     private val notesRepository: NotesRepository,
+    private val undoableDeletion: UndoableNoteDeletion,
 ) : ViewModel() {
+
+    val pendingDeletion = undoableDeletion.pending
 
     private val _uiState = MutableStateFlow(HomeUiState(loading = true))
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -32,4 +42,11 @@ class HomeViewModel(
         }
     }
 
+    fun onEvent(event: HomeEvent) {
+        when (event) {
+            is HomeEvent.DeleteNote -> viewModelScope.launch { undoableDeletion.delete(event.note) }
+            HomeEvent.UndoDelete -> viewModelScope.launch { undoableDeletion.undo() }
+            HomeEvent.DismissUndo -> undoableDeletion.clear()
+        }
+    }
 }

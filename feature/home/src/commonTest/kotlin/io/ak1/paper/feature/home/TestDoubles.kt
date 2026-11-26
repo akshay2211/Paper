@@ -3,8 +3,11 @@ package io.ak1.paper.feature.home
 import io.ak1.paper.domain.model.Note
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
 import io.ak1.paper.domain.repository.NotesRepository
+import io.ak1.paper.domain.repository.UndoableNoteDeletion
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 
 class FakeNotesRepository : NotesRepository {
@@ -30,4 +33,26 @@ class FakeNotesRepository : NotesRepository {
 
     override fun getNoteByFlow(noteId: String): Flow<NoteWithDoodleAndImage?> =
         notes.map { list -> list.find { it.note.noteId == noteId } }
+}
+
+class FakeUndoableNoteDeletion(
+    private val notesRepository: FakeNotesRepository,
+) : UndoableNoteDeletion {
+    private val _pending = MutableStateFlow<NoteWithDoodleAndImage?>(null)
+    override val pending: StateFlow<NoteWithDoodleAndImage?> = _pending.asStateFlow()
+
+    override suspend fun delete(note: NoteWithDoodleAndImage) {
+        _pending.value = note
+        notesRepository.delete(note.note.noteId)
+    }
+
+    override suspend fun undo() {
+        val note = _pending.value ?: return
+        _pending.value = null
+        notesRepository.create(note.note)
+    }
+
+    override fun clear() {
+        _pending.value = null
+    }
 }
