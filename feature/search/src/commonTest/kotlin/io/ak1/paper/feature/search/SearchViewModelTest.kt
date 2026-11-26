@@ -8,6 +8,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -62,6 +63,7 @@ class SearchViewModelTest {
         val job = subscribe(viewModel)
 
         viewModel.onEvent(SearchEvent.SetQuery("apple"))
+        advanceTimeBy(QUERY_DEBOUNCE_MS + 50)
 
         assertEquals(
             listOf("apple pie", "apple strudel"),
@@ -77,9 +79,11 @@ class SearchViewModelTest {
         val job = subscribe(viewModel)
 
         viewModel.onEvent(SearchEvent.SetQuery("banana"))
+        advanceTimeBy(QUERY_DEBOUNCE_MS + 50)
         assertEquals(1, viewModel.results.value.size)
 
         viewModel.onEvent(SearchEvent.SetQuery(""))
+        advanceTimeBy(QUERY_DEBOUNCE_MS + 50)
         assertEquals(2, viewModel.results.value.size)
         job.cancel()
     }
@@ -91,6 +95,7 @@ class SearchViewModelTest {
         val job = subscribe(viewModel)
 
         viewModel.onEvent(SearchEvent.SetQuery("zebra"))
+        advanceTimeBy(QUERY_DEBOUNCE_MS + 50)
 
         assertTrue(viewModel.results.value.isEmpty())
         job.cancel()

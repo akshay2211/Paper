@@ -30,8 +30,10 @@ import io.ak1.paper.core.ui.Destinations
 import io.ak1.paper.core.ui.NotesListComponent
 import io.ak1.paper.core.ui.PaperIconButton
 import io.ak1.paper.core.ui.generated.resources.Res
+import io.ak1.paper.core.ui.generated.resources.empty_search_hint
 import io.ak1.paper.core.ui.generated.resources.ic_back
 import io.ak1.paper.core.ui.generated.resources.ic_x
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -103,6 +105,7 @@ fun SearchScreen(navigateTo: (String) -> Unit, navigateUp: () -> Unit) {
             headerColor = MaterialTheme.colorScheme.onPrimary,
             scrollState = scrollState,
             padding = padding,
+            emptyHint = stringResource(Res.string.empty_search_hint),
             onClick = {
                 focus.value = false
                 viewModel.onEvent(SearchEvent.OpenNote(it.note.noteId))

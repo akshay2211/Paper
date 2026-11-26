@@ -26,6 +26,7 @@ import io.ak1.paper.core.ui.NotesListComponent
 import io.ak1.paper.core.ui.PaperIconButton
 import io.ak1.paper.core.ui.generated.resources.Res
 import io.ak1.paper.core.ui.generated.resources.app_name
+import io.ak1.paper.core.ui.generated.resources.empty_notes_hint
 import io.ak1.paper.core.ui.generated.resources.ic_feather
 import io.ak1.paper.core.ui.generated.resources.ic_more
 import io.ak1.paper.core.ui.generated.resources.ic_search
@@ -100,6 +101,7 @@ fun HomeScreen(isDark: Boolean, scrollState: LazyListState, navigateTo: (String)
             headerColor = headerColor,
             scrollState = scrollState,
             padding = paddingValues,
+            emptyHint = stringResource(Res.string.empty_notes_hint),
             onClick = {
                 homeViewModel.onEvent(HomeEvent.OpenExistingNote(it.note.noteId))
                 navigateTo(Destinations.NOTE_ROUTE)

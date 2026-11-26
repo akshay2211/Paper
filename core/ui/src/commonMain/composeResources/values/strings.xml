@@ -18,4 +18,6 @@
     <string name="add_image">Add Image</string>
     <string name="add_doodle">Add Doodle</string>
     <string name="chooser_title">Open with</string>
+    <string name="empty_notes_hint">Tap the feather to write your first note</string>
+    <string name="empty_search_hint">No matching notes</string>
 </resources>

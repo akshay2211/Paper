@@ -57,6 +57,7 @@ class AppScreenshotTest : PaperUiTest() {
         composeRule.onNodeWithContentDescription("Search").performClick()
         waitForContentDescription("Back")
         composeRule.onNode(hasSetTextAction()).performTextInput("apple")
+        advanceClock(400)
         waitForText("apple pie recipe")
         capture("search_results")
     }

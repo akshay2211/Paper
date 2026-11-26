@@ -20,8 +20,11 @@ import org.koin.core.context.loadKoinModules
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import android.os.Looper
+import java.time.Duration
 
 /**
  * Base for Robolectric-hosted compose tests driving the real [MainActivity]
@@ -70,6 +73,12 @@ abstract class PaperUiTest {
         )
         runBlocking { repository.create(note) }
         return note.noteId
+    }
+
+    /** Advances the Robolectric main-looper clock so debounces/delays fire. */
+    protected fun advanceClock(millis: Long) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis))
+        composeRule.waitForIdle()
     }
 
     protected fun waitForText(text: String, timeoutMillis: Long = 5_000) {

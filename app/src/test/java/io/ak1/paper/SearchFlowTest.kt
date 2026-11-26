@@ -23,6 +23,7 @@ class SearchFlowTest : PaperUiTest() {
 
         openSearch()
         composeRule.onNode(hasSetTextAction()).performTextInput("apple")
+        advanceClock(400)
 
         waitForText("apple pie recipe")
         waitForTextGone("banana bread recipe")
@@ -36,6 +37,7 @@ class SearchFlowTest : PaperUiTest() {
 
         openSearch()
         composeRule.onNode(hasSetTextAction()).performTextInput("banana")
+        advanceClock(400)
         waitForTextGone("apple pie recipe")
 
         composeRule.onNodeWithContentDescription("Clear query").performClick()
@@ -50,6 +52,7 @@ class SearchFlowTest : PaperUiTest() {
 
         openSearch()
         composeRule.onNode(hasSetTextAction()).performTextInput("monday")
+        advanceClock(400)
         waitForText("meeting notes")
 
         composeRule.onNodeWithText("meeting notes", substring = true).performClick()

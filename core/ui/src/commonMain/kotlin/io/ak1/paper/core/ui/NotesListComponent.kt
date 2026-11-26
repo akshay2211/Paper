@@ -45,19 +45,33 @@ fun NotesListComponent(
     headerColor: Color,
     scrollState: LazyListState = rememberLazyListState(),
     padding: PaddingValues,
+    emptyHint: String? = null,
     onClick: (NoteWithDoodleAndImage) -> Unit,
 ) {
     Column {
         LazyColumn(modifier = Modifier.padding(padding), state = scrollState) {
-            items(notes) { element -> NoteView(element) { onClick(it) } }
+            items(notes, key = { it.note.noteId }) { element -> NoteView(element) { onClick(it) } }
         }
         if (isEmpty) {
-            PlaceHolderBox(
-                modifier = Modifier
-                    .weight(1f, true)
-                    .padding(60.dp),
-                colorFilter = ColorFilter.tint(headerColor),
-            )
+            Column(
+                modifier = Modifier.weight(1f, true),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                PlaceHolderBox(
+                    modifier = Modifier
+                        .weight(1f, true)
+                        .padding(60.dp),
+                    colorFilter = ColorFilter.tint(headerColor),
+                )
+                if (emptyHint != null) {
+                    Text(
+                        text = emptyHint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.padding(bottom = 48.dp),
+                    )
+                }
+            }
         }
     }
 }

@@ -9,7 +9,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -19,6 +18,7 @@ import io.ak1.paper.core.ui.Destinations
 import io.ak1.paper.domain.repository.PreferencesRepository
 import io.ak1.paper.domain.repository.THEME_DARK
 import io.ak1.paper.domain.repository.THEME_LIGHT
+import io.ak1.paper.domain.repository.THEME_SYSTEM
 import io.ak1.paper.feature.home.HomeScreen
 import io.ak1.paper.feature.note.NoteScreen
 import io.ak1.paper.feature.note.doodle.DoodleScreen
@@ -27,8 +27,6 @@ import io.ak1.paper.feature.note.options.OptionsScreen
 import io.ak1.paper.feature.note.preview.PreviewScreen
 import io.ak1.paper.feature.search.SearchScreen
 import io.ak1.paper.feature.settings.SettingsScreen
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import org.koin.compose.koinInject
 
 @Composable
@@ -77,9 +75,11 @@ fun RootComponent() {
 
 @Composable
 private fun isSystemInDarkThemeCustom(): Boolean {
+    // Async on purpose: a blocking DataStore read here sits on the critical path of
+    // the first frame. Worst case is one frame of system theme before the stored
+    // choice lands.
     val preferences = koinInject<PreferencesRepository>()
-    val initial = remember(preferences) { runBlocking { preferences.theme.first() } }
-    val theme = preferences.theme.collectAsState(initial = initial)
+    val theme = preferences.theme.collectAsState(initial = THEME_SYSTEM)
     return when (theme.value) {
         THEME_DARK -> true
         THEME_LIGHT -> false
