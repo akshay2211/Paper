@@ -1,6 +1,7 @@
 plugins {
     id("paper.android.app")
     id("paper.android.compose")
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -46,6 +47,22 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    testOptions {
+        unitTests {
+            // Robolectric-hosted compose tests need real resources.
+            isIncludeAndroidResources = true
+        }
+    }
+}
+
+// rang-vikalp ships Java 21 bytecode; Robolectric runs it on a real JVM,
+// so unit tests need a 21+ launcher even though the build itself targets 17.
+val toolchains = project.extensions.getByType<JavaToolchainService>()
+tasks.withType<Test>().configureEach {
+    javaLauncher = toolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
 }
 
 dependencies {
@@ -73,6 +90,14 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Robolectric-hosted compose + screenshot tests
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    testImplementation(libs.koin.test)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
