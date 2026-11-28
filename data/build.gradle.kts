@@ -4,10 +4,6 @@ plugins {
     alias(libs.plugins.room)
 }
 
-android {
-    namespace = "io.ak1.paper.data"
-}
-
 room {
     schemaDirectory("$projectDir/schemas")
 }

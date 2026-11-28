@@ -2,10 +2,6 @@ plugins {
     id("paper.kmp.lib")
 }
 
-android {
-    namespace = "io.ak1.paper.domain"
-}
-
 kotlin {
     sourceSets {
         commonMain.dependencies {

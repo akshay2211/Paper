@@ -7,10 +7,8 @@ import org.gradle.kotlin.dsl.configure
 
 class AndroidAppConvention : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
-        with(pluginManager) {
-            apply("com.android.application")
-            apply("org.jetbrains.kotlin.android")
-        }
+        // Kotlin support is built into AGP 9 — no kotlin-android plugin.
+        pluginManager.apply("com.android.application")
         extensions.configure<ApplicationExtension> {
             configureAndroidCommon(this)
             defaultConfig {

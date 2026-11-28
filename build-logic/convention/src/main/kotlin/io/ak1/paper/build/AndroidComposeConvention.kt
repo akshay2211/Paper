@@ -12,7 +12,7 @@ class AndroidComposeConvention : Plugin<Project> {
         pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
         val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
-        val androidExtension = extensions.findByName("android") as? CommonExtension<*, *, *, *, *, *>
+        val androidExtension = extensions.findByName("android") as? CommonExtension
             ?: error("paper.android.compose must be applied AFTER an android plugin (com.android.application/library)")
 
         androidExtension.buildFeatures.compose = true

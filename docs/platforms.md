@@ -67,8 +67,8 @@ persistence is a follow-up; the implementations live in
 `:composeApp` pins individual CMP artifacts (`runtime`, `foundation`, `ui`,
 `components-resources`, `material3`) in the version catalog. These MUST match
 the versions the `composeMultiplatform` plugin itself resolves (material3 is
-on its own release train — 1.9.0 for CMP 1.11.x). A newer generation (e.g.
-1.12.x while the plugin is 1.11.1) compiles fine but fails at runtime on
+on its own release train). A mismatched generation (e.g. 1.12.x artifacts
+while the plugin is on 1.11.x) compiles fine but fails at runtime on
 js/wasm with a `WebAssembly LinkError` from `skiko.mjs`, because the Skiko web
 runtime ships with the plugin. Bump them together with `composeMultiplatform`;
 verify the aligned set with

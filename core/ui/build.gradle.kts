@@ -4,10 +4,6 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
 }
 
-android {
-    namespace = "io.ak1.paper.core.ui"
-}
-
 compose.resources {
     publicResClass = true
     packageOfResClass = "io.ak1.paper.core.ui.generated.resources"

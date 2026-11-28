@@ -1,25 +1,26 @@
 [versions]
 # Toolchain
-# AGP 9.x bundles Kotlin support but breaks KSP and binary-compat with
-# the kotlin-android plugin — so we ride the latest 8.x for now.
-agp = "8.13.2"
-kotlin = "2.3.21"
-ksp = "2.3.9"
+# AGP 9: built-in Kotlin (no kotlin-android plugin), KMP modules use
+# com.android.kotlin.multiplatform.library. Requires Gradle 9.1+, KSP 2.3.1+.
+agp = "9.4.1"
+kotlin = "2.4.21"
+# KSP uses standalone versioning since 2.3.0; 2.3.14+ required for Kotlin 2.4 (module-name fix, google/ksp#2964)
+ksp = "2.3.14"
 
-# AndroidX (latest versions compatible with AGP 8.13.2; newer ones need AGP 9.x)
-coreKtx = "1.16.0"
-activityCompose = "1.10.1"
-lifecycle = "2.9.4"
-navigationCompose = "2.8.9"
-datastorePreferences = "1.1.7"
+# AndroidX
+coreKtx = "1.19.1"
+activityCompose = "1.13.0"
+lifecycle = "2.11.1"
+navigationCompose = "2.10.2"
+datastorePreferences = "1.3.0"
 
 # Compose (BOM pins ui / material3 / runtime — do not pin individually)
-composeBom = "2025.06.01"
+composeBom = "2026.11.01"
 
 # Persistence (Room is KMP: android/ios/jvm — no wasmJs.
 # 2.8+ required for AutoMigration/AutoMigrationSpec on native targets.)
 room = "2.8.5"
-sqlite = "2.6.2"
+sqlite = "2.7.1"
 
 # DI (Koin 4.x — multiplatform with koin-compose / koin-compose-viewmodel)
 koin = "4.2.2"
@@ -30,49 +31,46 @@ coroutines = "1.11.0"
 # Serialization (Gson is only used to (de)serialize io.ak1:drawbox PathWrapper/DrawBoxPayLoad,
 # which are Android-bound third-party types. Gson -> kotlinx.serialization is conjoined with
 # drawbox replacement in Phase 4.)
-gson = "2.14.0"
-# kotlinx.serialization 1.11.0 is the last release built with Kotlin 2.3.x (matches toolchain)
-kotlinxSerialization = "1.11.0"
+gson = "2.15.0"
+kotlinxSerialization = "1.13.0"
 
 # Compose Multiplatform (for KMP-converted modules)
-composeMultiplatform = "1.11.1"
+composeMultiplatform = "1.12.2"
 # Individual CMP artifacts MUST match what the composeMultiplatform plugin resolves
 # (runtime/foundation/ui/components-resources = plugin version; material3 is on its
-# own train — 1.9.0 for CMP 1.11.x). A newer generation (e.g. 1.12.x) compiles but
-# js/wasm die at startup with a skiko.mjs WebAssembly LinkError, because the Skiko
-# web runtime ships with the plugin. Bump these together with composeMultiplatform;
-# verify with :core:ui:dependencies --configuration desktopCompileClasspath.
-runtime = "1.11.1"
-foundation = "1.11.1"
-ui = "1.11.1"
-componentsResources = "1.11.1"
+# own release train). A mismatched generation compiles but js/wasm die at startup
+# with a skiko.mjs WebAssembly LinkError, because the Skiko web runtime ships with
+# the plugin. Bump these together with composeMultiplatform; verify with
+# :core:ui:dependencies --configuration desktopCompileClasspath.
+runtime = "1.12.2"
+foundation = "1.12.2"
+ui = "1.12.2"
+componentsResources = "1.12.2"
 material3 = "1.9.0"
 
-# JetBrains multiplatform lifecycle (androidx package names, KMP artifacts).
-# Version aligned with what koin-compose-viewmodel 4.2.2 targets.
-jetbrainsLifecycle = "2.9.6"
+# JetBrains multiplatform lifecycle (androidx package names, KMP artifacts)
+jetbrainsLifecycle = "2.11.0"
 
-# JetBrains multiplatform navigation (androidx package names; publishes desktop/ios/js/wasmJs).
-# 2.9.x aligns with lifecycle 2.9.x; 2.10 pairs with the lifecycle 2.10 / CMP 1.12 generation.
-jetbrainsNavigation = "2.9.2"
+# JetBrains multiplatform navigation (androidx package names; publishes desktop/ios/js/wasmJs)
+jetbrainsNavigation = "2.10.0"
 
 # Image / Drawing (Coil 3.x — multiplatform)
-# Pinned to 3.4.0: the last release built with Kotlin 2.3.x. Coil 3.5.0+ are built with
-# Kotlin 2.4.x, whose wasmJs klibs our 2.3.21 compiler cannot consume (unstable wasm ABI).
-coil = "3.4.0"
+coil = "3.6.3"
 
 # Date/time (multiplatform — replaces android.text.format.DateUtils in shared code)
 kotlinxDatetime = "0.8.0"
 compressor = "3.0.1"
+# drawbox 2.x is KMP (android/ios/jvm/js/wasmJs, kotlinx-serialization payloads) but a
+# rewritten API — DoodleScreen must be ported before bumping. 1.0.3 is the last 1.x.
 drawbox = "1.0.3"
 snapper = "0.3.0"
 rangVikalp = "1.0.0-beta1"
 
 # Compose Material Navigation (replacement for accompanist-navigation-material)
-composeMaterialNavigation = "1.11.3"
+composeMaterialNavigation = "1.13.0"
 
 # Rich text editor (multiplatform — KMP-friendly, fits the Phase 4 direction)
-richeditorCompose = "1.0.0-rc14"
+richeditorCompose = "1.2.1"
 
 # Accompanist (permissions is the only remaining piece)
 accompanist = "0.37.3"

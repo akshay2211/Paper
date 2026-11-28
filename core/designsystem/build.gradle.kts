@@ -4,10 +4,6 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
 }
 
-android {
-    namespace = "io.ak1.paper.core.designsystem"
-}
-
 kotlin {
     sourceSets {
         commonMain.dependencies {

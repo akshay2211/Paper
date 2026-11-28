@@ -8,6 +8,11 @@ plugins {
 android {
     namespace = "io.ak1.paper"
 
+    buildFeatures {
+        // AGP 9 default is off; the debug build type injects app_name via resValue.
+        resValues = true
+    }
+
     defaultConfig {
         applicationId = "io.ak1.paper"
         versionCode = 3
