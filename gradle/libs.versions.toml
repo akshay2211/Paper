@@ -22,7 +22,7 @@ composeBom = "2026.11.01"
 room = "2.8.5"
 sqlite = "2.7.1"
 
-# DI (Koin 4.x — multiplatform with koin-compose / koin-compose-viewmodel)
+ # DI (Koin 4.x — multiplatform with koin-compose / koin-compose-viewmodel)
 koin = "4.2.2"
 
 # Async
