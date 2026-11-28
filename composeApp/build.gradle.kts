@@ -82,7 +82,13 @@ kotlin {
         }
 
         // webMain (js + wasmJs, from the default hierarchy) carries the shared
-        // in-memory data layer: Room/DataStore have no web targets.
+        // web data layer: Room/DataStore have no web targets, so notes and the
+        // theme preference are persisted to localStorage as JSON instead.
+        val webMain by getting {
+            dependencies {
+                implementation(libs.kotlinx.serialization.json)
+            }
+        }
     }
 }
 

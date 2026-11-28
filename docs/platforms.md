@@ -57,10 +57,12 @@ Production bundles land in `composeApp/build/dist/{wasmJs,js}/productionExecutab
 ./gradlew :composeApp:wasmJsBrowserDistribution :composeApp:jsBrowserDistribution
 ```
 
-Web storage is **in-memory only** (Room/DataStore publish no js/wasmJs
-artifacts): notes live for the lifetime of the tab. localStorage/IndexedDB
-persistence is a follow-up; the implementations live in
-`composeApp/src/webMain/kotlin/io/ak1/paper/data/InMemoryData.kt`.
+Room/DataStore publish no js/wasmJs artifacts, so the web targets use their
+own data layer: notes and the theme preference are persisted to
+`localStorage` as JSON (`composeApp/src/webMain/kotlin/io/ak1/paper/data/
+WebPersistence.kt`); doodles/images can't be created on web and stay
+tab-scoped (`InMemoryData.kt`). Storage failures (privacy mode, quota)
+degrade to in-memory behavior.
 
 ## Version alignment gotcha
 

@@ -8,8 +8,6 @@ import io.ak1.paper.domain.model.NoteWithDoodleAndImage
 import io.ak1.paper.domain.repository.DoodlesRepository
 import io.ak1.paper.domain.repository.ImageRepository
 import io.ak1.paper.domain.repository.NotesRepository
-import io.ak1.paper.domain.repository.PreferencesRepository
-import io.ak1.paper.domain.repository.THEME_SYSTEM
 import io.ak1.paper.domain.repository.UndoableNoteDeletion
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,12 +18,14 @@ import kotlinx.coroutines.flow.update
 
 /**
  * In-memory stand-in for the Room/DataStore data layer: Room and DataStore
- * publish no js/wasmJs artifacts, so the web targets hold state for the tab's
- * lifetime only. Persistence (e.g. localStorage/IndexedDB) is a follow-up.
+ * publish no js/wasmJs artifacts. Notes and the theme preference are persisted
+ * through the wrappers in WebPersistence.kt; everything else is tab-scoped.
  */
 class InMemoryNotesRepository(seed: List<Note> = emptyList()) : NotesRepository {
 
     private val notes = MutableStateFlow(seed.associateBy { it.noteId })
+
+    internal fun snapshot(): List<Note> = notes.value.values.toList()
 
     override suspend fun create(note: Note) {
         notes.update { it + (note.noteId to note) }
@@ -97,16 +97,6 @@ class InMemoryImageRepository : ImageRepository {
     }
 }
 
-class InMemoryPreferencesRepository : PreferencesRepository {
-
-    private val _theme = MutableStateFlow(THEME_SYSTEM)
-    override val theme: Flow<Int> = _theme.asStateFlow()
-
-    override suspend fun setTheme(value: Int) {
-        _theme.value = value
-    }
-}
-
 /** Same semantics as data's UndoableNoteDeletionImpl, over the in-memory repos. */
 class InMemoryUndoableNoteDeletion(
     private val notesRepository: NotesRepository,
@@ -138,7 +128,7 @@ class InMemoryUndoableNoteDeletion(
 internal fun welcomeNote(): Note = Note(
     folderId = DEFAULT_FOLDER_ID,
     description = "Welcome to Paper on the web!\n\n" +
-        "Notes you write here live in this tab's memory and are gone on reload. " +
-        "Install the Android, iOS or desktop app for notes that stick around — " +
-        "plus doodles and image attachments.",
+        "Notes you write here are saved in this browser's local storage. " +
+        "Install the Android, iOS or desktop app for doodles, image " +
+        "attachments and notes that follow you across devices.",
 )

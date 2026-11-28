@@ -152,6 +152,7 @@ rang-vikalp = { module = "io.ak1:rang-vikalp", version.ref = "rangVikalp" }
 # Serialization
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
 # Compose Material Navigation (modal bottom sheets in nav graph — replaces accompanist-navigation-material)
 androidx-compose-material-navigation = { module = "androidx.compose.material:material-navigation", version.ref = "composeMaterialNavigation" }
