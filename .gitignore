@@ -27,3 +27,6 @@ local.properties
 /composeApp/build/
 /iosApp/build/
 xcuserdata/
+
+# Local-only notes
+/docs/private/
