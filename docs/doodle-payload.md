@@ -1,10 +1,13 @@
 # Doodle payload storage format
 
-`Doodle.rawText` (Room, `doodle` table) holds the drawing as JSON written by
-Gson reflection over **drawbox 1.0.3** types (`io.ak1.drawbox.DrawBoxPayLoad`
-/ `PathWrapper`). The Phase-4 migration (drawbox 2.x + kotlinx.serialization)
-must keep reading both shapes below — existing installs have these strings in
-their DB. `DoodlePayloadFormatTest` in `feature:note` pins them.
+New doodles are stored in the **drawbox 2.x** `DrawingSerializer` JSON format
+(hex colors, `samples` arrays). Historical `Doodle.rawText` rows were written
+by Gson reflection over **drawbox 1.0.3** types (`io.ak1.drawbox.
+DrawBoxPayLoad` / `PathWrapper`) and must stay readable forever — existing
+installs have these strings in their DB. `feature:note`'s
+`LegacyDoodlePayload.decodeDoodlePayload` converts both legacy shapes below
+into 2.x `PayLoad`s on load; `LegacyDoodlePayloadTest` pins the formats and
+round-trips the conversion through the real 2.x serializer.
 
 ## Current format — `DrawBoxPayLoad` object
 

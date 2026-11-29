@@ -28,10 +28,7 @@ koin = "4.2.2"
 # Async
 coroutines = "1.11.0"
 
-# Serialization (Gson is only used to (de)serialize io.ak1:drawbox PathWrapper/DrawBoxPayLoad,
-# which are Android-bound third-party types. Gson -> kotlinx.serialization is conjoined with
-# drawbox replacement in Phase 4.)
-gson = "2.15.0"
+# Serialization
 kotlinxSerialization = "1.13.0"
 
 # Compose Multiplatform (for KMP-converted modules)
@@ -59,11 +56,9 @@ coil = "3.6.3"
 
 # Date/time (multiplatform — replaces android.text.format.DateUtils in shared code)
 kotlinxDatetime = "0.8.0"
-compressor = "3.0.1"
-# drawbox 2.x is KMP (android/ios/jvm/js/wasmJs, kotlinx-serialization payloads) but a
-# rewritten API — DoodleScreen must be ported before bumping. 1.0.3 is the last 1.x.
-drawbox = "1.0.3"
-snapper = "0.3.0"
+# drawbox 2.x is KMP (android/ios/jvm/js/wasmJs); legacy 1.x payloads are read
+# via feature:note's LegacyDoodlePayload migration (docs/doodle-payload.md).
+drawbox = "2.1.0"
 rangVikalp = "1.0.0-beta1"
 
 # Compose Material Navigation (replacement for accompanist-navigation-material)
@@ -142,15 +137,12 @@ coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version
 
 # Date/time (multiplatform)
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
-compressor = { module = "id.zelory:compressor", version.ref = "compressor" }
 drawbox = { module = "io.ak1:drawbox", version.ref = "drawbox" }
 material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }
 runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "runtime" }
-snapper = { module = "dev.chrisbanes.snapper:snapper", version.ref = "snapper" }
 rang-vikalp = { module = "io.ak1:rang-vikalp", version.ref = "rangVikalp" }
 
 # Serialization
-gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 

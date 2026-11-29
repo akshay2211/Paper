@@ -48,6 +48,7 @@ kotlin {
             implementation(project(":core:ui"))
             implementation(project(":core:designsystem"))
             implementation(project(":feature:home"))
+            implementation(project(":feature:note"))
             implementation(project(":feature:search"))
             implementation(project(":feature:settings"))
 
@@ -66,7 +67,6 @@ kotlin {
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.core)
-            implementation(libs.richeditor.compose)
         }
 
         val desktopMain by getting {

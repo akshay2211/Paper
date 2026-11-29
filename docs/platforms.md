@@ -1,10 +1,12 @@
 # Running Paper on each platform
 
 The Android app (`:app`) is unchanged. All other platforms are driven by the
-`:composeApp` module, which shares the KMP feature modules (`feature:home`,
-`feature:search`, `feature:settings`) plus a shared text-only note editor.
-Doodles, camera and image attachments remain Android-only until `feature:note`
-is converted (Phase 4).
+`:composeApp` module, which shares every KMP feature module (`feature:home`,
+`feature:note`, `feature:search`, `feature:settings`) — rich-text notes,
+doodles (drawbox 2.x) and media previews run everywhere. Camera/gallery
+capture is gated behind `feature:note`'s platform seam
+(`platform/Platform.kt`) and currently only Android provides it; other
+platforms simply don't show those rows in the options sheet.
 
 ## Android
 
@@ -60,9 +62,10 @@ Production bundles land in `composeApp/build/dist/{wasmJs,js}/productionExecutab
 Room/DataStore publish no js/wasmJs artifacts, so the web targets use their
 own data layer: notes and the theme preference are persisted to
 `localStorage` as JSON (`composeApp/src/webMain/kotlin/io/ak1/paper/data/
-WebPersistence.kt`); doodles/images can't be created on web and stay
-tab-scoped (`InMemoryData.kt`). Storage failures (privacy mode, quota)
-degrade to in-memory behavior.
+WebPersistence.kt`); doodles drawn on web are kept in-memory for the tab
+(previews render from `data:` URIs) — persisting them is a follow-up
+(`InMemoryData.kt`). Storage failures (privacy mode, quota) degrade to
+in-memory behavior.
 
 ## Version alignment gotcha
 

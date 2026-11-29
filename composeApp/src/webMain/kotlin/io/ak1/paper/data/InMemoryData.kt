@@ -13,54 +13,69 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /**
  * In-memory stand-in for the Room/DataStore data layer: Room and DataStore
  * publish no js/wasmJs artifacts. Notes and the theme preference are persisted
- * through the wrappers in WebPersistence.kt; everything else is tab-scoped.
+ * through the wrappers in WebPersistence.kt; doodles/images (and their data:
+ * URI previews) are tab-scoped.
  */
-class InMemoryNotesRepository(seed: List<Note> = emptyList()) : NotesRepository {
+class InMemoryNotesRepository(
+    seed: List<Note> = emptyList(),
+    private val doodlesRepository: InMemoryDoodlesRepository = InMemoryDoodlesRepository(),
+    private val imageRepository: InMemoryImageRepository = InMemoryImageRepository(),
+) : NotesRepository {
 
     private val notes = MutableStateFlow(seed.associateBy { it.noteId })
 
     internal fun snapshot(): List<Note> = notes.value.values.toList()
+
+    private fun Note.withMedia(
+        doodles: Map<String, Doodle>,
+        images: Map<String, Image>,
+    ) = NoteWithDoodleAndImage(
+        note = this,
+        imageList = images.values.filter { it.attachedNoteId == noteId },
+        doodleList = doodles.values.filter { it.attachedNoteId == noteId },
+    )
+
+    private fun joined(): Flow<List<NoteWithDoodleAndImage>> =
+        combine(notes, doodlesRepository.all, imageRepository.all) { all, doodles, images ->
+            all.values.map { it.withMedia(doodles, images) }
+        }
 
     override suspend fun create(note: Note) {
         notes.update { it + (note.noteId to note) }
     }
 
     override suspend fun getNote(noteId: String): NoteWithDoodleAndImage? =
-        notes.value[noteId]?.let { NoteWithDoodleAndImage(it) }
+        notes.value[noteId]?.withMedia(doodlesRepository.all.value, imageRepository.all.value)
 
     override suspend fun delete(noteId: String) {
         notes.update { it - noteId }
     }
 
     override fun observeNotes(): Flow<List<NoteWithDoodleAndImage>> =
-        notes.map { all ->
-            all.values
-                .sortedByDescending { it.updatedOn }
-                .map { NoteWithDoodleAndImage(it) }
-        }
+        joined().map { list -> list.sortedByDescending { it.note.updatedOn } }
 
     override fun getNotesBySearch(query: String): Flow<List<NoteWithDoodleAndImage>> =
-        notes.map { all ->
-            all.values
-                .filter { it.description.contains(query, ignoreCase = true) }
-                .sortedByDescending { it.updatedOn }
-                .map { NoteWithDoodleAndImage(it) }
+        joined().map { list ->
+            list.filter { it.note.description.contains(query, ignoreCase = true) }
+                .sortedByDescending { it.note.updatedOn }
         }
 
     override fun getNoteByFlow(noteId: String): Flow<NoteWithDoodleAndImage?> =
-        notes.map { all -> all[noteId]?.let { NoteWithDoodleAndImage(it) } }
+        joined().map { list -> list.find { it.note.noteId == noteId } }
 }
 
-/** Doodles can't be created on web (editor is text-only) but the contract is honored. */
 class InMemoryDoodlesRepository : DoodlesRepository {
 
     private val doodles = MutableStateFlow(mapOf<String, Doodle>())
+
+    internal val all: StateFlow<Map<String, Doodle>> = doodles.asStateFlow()
 
     override suspend fun create(doodle: Doodle) {
         doodles.update { it + (doodle.doodleId to doodle) }
@@ -81,6 +96,8 @@ class InMemoryDoodlesRepository : DoodlesRepository {
 class InMemoryImageRepository : ImageRepository {
 
     private val images = MutableStateFlow(mapOf<String, Image>())
+
+    internal val all: StateFlow<Map<String, Image>> = images.asStateFlow()
 
     override suspend fun create(image: Image) {
         images.update { it + (image.imageId to image) }

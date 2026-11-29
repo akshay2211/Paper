@@ -19,18 +19,21 @@ import io.ak1.paper.domain.repository.THEME_DARK
 import io.ak1.paper.domain.repository.THEME_LIGHT
 import io.ak1.paper.domain.repository.THEME_SYSTEM
 import io.ak1.paper.feature.home.HomeScreen
+import io.ak1.paper.feature.note.NoteScreen
+import io.ak1.paper.feature.note.doodle.DoodleScreen
+import io.ak1.paper.feature.note.preview.PreviewScreen
 import io.ak1.paper.feature.search.SearchScreen
 import io.ak1.paper.feature.settings.SettingsScreen
-import io.ak1.paper.note.NoteEditorScreen
 import org.koin.compose.koinInject
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
  * Shared root for the non-Android entry points (desktop / iOS / js / wasm).
- * Mirrors the Android RootComponent, except notes open in the shared
- * text-only editor: doodles, camera and image attachments are still
- * Android-only (feature:note).
+ * Mirrors the Android RootComponent with the full feature:note flow — notes,
+ * doodles and media previews. Camera/gallery capture rows only appear on
+ * platforms whose capture seam provides them (Android today), so the image
+ * screen has no route here.
  */
 @Composable
 fun PaperApp() {
@@ -56,8 +59,33 @@ fun PaperApp() {
                 }
                 composable<NoteRoute> { entry ->
                     val route = entry.toRoute<NoteRoute>()
-                    NoteEditorScreen(
+                    NoteScreen(
                         noteId = route.noteId,
+                        onOpenDoodle = { doodleId ->
+                            navController.navigate(DoodleRoute(route.noteId, doodleId.orEmpty()))
+                        },
+                        onOpenImage = { /* no capture seam on these platforms */ },
+                        onOpenPreview = { index ->
+                            navController.navigate(PreviewRoute(route.noteId, index))
+                        },
+                        backPress = { navController.navigateUp() },
+                    )
+                }
+                composable<DoodleRoute> { entry ->
+                    val route = entry.toRoute<DoodleRoute>()
+                    DoodleScreen(
+                        noteId = route.noteId,
+                        doodleId = route.doodleId,
+                    ) { navController.navigateUp() }
+                }
+                composable<PreviewRoute> { entry ->
+                    val route = entry.toRoute<PreviewRoute>()
+                    PreviewScreen(
+                        noteId = route.noteId,
+                        initialIndex = route.index,
+                        onEditDoodle = { doodleId ->
+                            navController.navigate(DoodleRoute(route.noteId, doodleId))
+                        },
                         backPress = { navController.navigateUp() },
                     )
                 }
