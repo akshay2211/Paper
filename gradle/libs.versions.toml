@@ -2,9 +2,9 @@
 # Toolchain
 # AGP 9: built-in Kotlin (no kotlin-android plugin), KMP modules use
 # com.android.kotlin.multiplatform.library. Requires Gradle 9.1+, KSP 2.3.1+.
-agp = "9.4.1"
-kotlin = "2.4.21"
-# KSP uses standalone versioning since 2.3.0; 2.3.14+ required for Kotlin 2.4 (module-name fix, google/ksp#2964)
+agp = "9.5.3"
+kotlin = "2.5.0"
+# KSP uses standalone versioning since 2.3.0; 2.3.14 verified against Kotlin 2.4 and 2.5
 ksp = "2.3.14"
 
 # AndroidX
@@ -15,7 +15,7 @@ navigationCompose = "2.10.2"
 datastorePreferences = "1.3.0"
 
 # Compose (BOM pins ui / material3 / runtime — do not pin individually)
-composeBom = "2026.11.01"
+composeBom = "2026.12.00"
 
 # Persistence (Room is KMP: android/ios/jvm — no wasmJs.
 # 2.8+ required for AutoMigration/AutoMigrationSpec on native targets.)
@@ -32,18 +32,18 @@ coroutines = "1.11.0"
 kotlinxSerialization = "1.13.0"
 
 # Compose Multiplatform (for KMP-converted modules)
-composeMultiplatform = "1.12.2"
+composeMultiplatform = "1.13.0"
 # Individual CMP artifacts MUST match what the composeMultiplatform plugin resolves
 # (runtime/foundation/ui/components-resources = plugin version; material3 is on its
 # own release train). A mismatched generation compiles but js/wasm die at startup
 # with a skiko.mjs WebAssembly LinkError, because the Skiko web runtime ships with
 # the plugin. Bump these together with composeMultiplatform; verify with
 # :core:ui:dependencies --configuration desktopCompileClasspath.
-runtime = "1.12.2"
-foundation = "1.12.2"
-ui = "1.12.2"
-componentsResources = "1.12.2"
-material3 = "1.9.0"
+runtime = "1.13.0"
+foundation = "1.13.0"
+ui = "1.13.0"
+componentsResources = "1.13.0"
+material3 = "1.13.0"
 
 # JetBrains multiplatform lifecycle (androidx package names, KMP artifacts)
 jetbrainsLifecycle = "2.11.0"
@@ -62,7 +62,7 @@ drawbox = "2.1.0"
 rangVikalp = "1.0.0-beta1"
 
 # Compose Material Navigation (replacement for accompanist-navigation-material)
-composeMaterialNavigation = "1.13.0"
+composeMaterialNavigation = "1.13.1"
 
 # Rich text editor (multiplatform — KMP-friendly, fits the Phase 4 direction)
 richeditorCompose = "1.2.1"
@@ -75,7 +75,7 @@ junit = "4.13.2"
 androidxJunit = "1.3.0"
 espresso = "3.7.0"
 robolectric = "4.18.1"
-roborazzi = "1.79.0"
+roborazzi = "1.81.0"
 
 [libraries]
 # Core
