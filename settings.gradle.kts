@@ -54,3 +54,14 @@ include(":feature:home")
 include(":feature:search")
 include(":feature:settings")
 include(":feature:note")
+
+// Optional local-only modules: any Gradle module placed under local-modules/
+// is included automatically. The directory is not part of the open-source
+// repository — a plain clone builds the complete app without it. Disable with
+// -Ppaper.localModules=false to reproduce the open configuration exactly.
+if (providers.gradleProperty("paper.localModules").orNull != "false") {
+    rootDir.resolve("local-modules").listFiles()
+        ?.filter { it.isDirectory && it.resolve("build.gradle.kts").exists() }
+        ?.sortedBy { it.name }
+        ?.forEach { include(":local-modules:${it.name}") }
+}

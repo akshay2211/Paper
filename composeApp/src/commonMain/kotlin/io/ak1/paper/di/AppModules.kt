@@ -1,5 +1,7 @@
 package io.ak1.paper.di
 
+import io.ak1.paper.domain.sync.NoOpSyncBackend
+import io.ak1.paper.domain.sync.SyncBackend
 import io.ak1.paper.feature.home.homeModule
 import io.ak1.paper.feature.note.noteModule
 import io.ak1.paper.feature.search.searchModule
@@ -13,18 +15,24 @@ val utilsModule = module {
     factory { Random.nextInt(0..17) }
 }
 
+val syncModule = module {
+    single<SyncBackend> { NoOpSyncBackend }
+}
+
 /** Storage bindings: Room + DataStore on desktop/iOS, in-memory on the web. */
 expect val platformDataModules: List<Module>
 
 fun initPaperKoin() {
     startKoin {
         modules(
+            // Local-only modules load last so they may override the no-op defaults.
             platformDataModules + listOf(
                 utilsModule,
                 noteModule,
                 homeModule,
                 searchModule,
-            ),
+                syncModule,
+            ) + localIntegrationModules,
         )
     }
 }

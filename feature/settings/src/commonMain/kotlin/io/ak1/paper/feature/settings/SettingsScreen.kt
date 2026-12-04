@@ -53,9 +53,11 @@ import io.ak1.paper.domain.repository.THEME_DARK
 import io.ak1.paper.domain.repository.THEME_LIGHT
 import io.ak1.paper.domain.repository.THEME_SYSTEM
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.remember
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 
 @Composable
@@ -170,6 +172,14 @@ fun SettingsScreen(navigateUp: () -> Unit, openWith: (String) -> Unit) {
                         )
                     }
                 }
+
+                // Sections contributed by optional modules (none in the
+                // open-source configuration).
+                val koin = getKoin()
+                val extensions = remember(koin) {
+                    koin.getAll<SettingsExtension>().sortedBy { it.order }
+                }
+                extensions.forEach { it.Section() }
 
                 Column(
                     Modifier.weight(1f, true),

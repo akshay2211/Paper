@@ -8,6 +8,18 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Optional local-only modules may contribute a bridge source dir (their Koin
+// wiring); without any, the committed no-op default in src/localDefault is
+// compiled instead. See settings.gradle.kts.
+val localModuleDirs = if (providers.gradleProperty("paper.localModules").orNull != "false") {
+    rootDir.resolve("local-modules").listFiles()
+        ?.filter { it.isDirectory && it.resolve("build.gradle.kts").exists() }
+        ?.sortedBy { it.name }.orEmpty()
+} else {
+    emptyList()
+}
+val localBridgeDirs = localModuleDirs.map { it.resolve("bridge/composeApp/kotlin") }.filter { it.exists() }
+
 kotlin {
     jvm("desktop") {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
@@ -43,7 +55,15 @@ kotlin {
     applyDefaultHierarchyTemplate()
 
     sourceSets {
+        commonMain {
+            if (localBridgeDirs.isEmpty()) {
+                kotlin.srcDir("src/localDefault/kotlin")
+            } else {
+                localBridgeDirs.forEach { kotlin.srcDir(it) }
+            }
+        }
         commonMain.dependencies {
+            localModuleDirs.forEach { implementation(project(":local-modules:${it.name}")) }
             implementation(project(":domain"))
             implementation(project(":core:ui"))
             implementation(project(":core:designsystem"))

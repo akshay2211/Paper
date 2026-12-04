@@ -30,3 +30,5 @@ xcuserdata/
 
 # Local-only notes
 /docs/private/
+# Local-only modules — optional, never part of the open-source build
+/local-modules/

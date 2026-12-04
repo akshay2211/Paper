@@ -5,8 +5,28 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+// Optional local-only modules may contribute a bridge source dir (their Koin
+// wiring); without any, the committed no-op default in src/localDefault is
+// compiled instead. See settings.gradle.kts.
+val localModuleDirs = if (providers.gradleProperty("paper.localModules").orNull != "false") {
+    rootDir.resolve("local-modules").listFiles()
+        ?.filter { it.isDirectory && it.resolve("build.gradle.kts").exists() }
+        ?.sortedBy { it.name }.orEmpty()
+} else {
+    emptyList()
+}
+val localBridgeDirs = localModuleDirs.map { it.resolve("bridge/app/kotlin") }.filter { it.exists() }
+
 android {
     namespace = "io.ak1.paper"
+
+    sourceSets.getByName("main").kotlin {
+        if (localBridgeDirs.isEmpty()) {
+            srcDir("src/localDefault/kotlin")
+        } else {
+            localBridgeDirs.forEach { srcDir(it) }
+        }
+    }
 
     buildFeatures {
         // AGP 9 default is off; the debug build type injects app_name via resValue.
@@ -72,6 +92,7 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
+    localModuleDirs.forEach { implementation(project(":local-modules:${it.name}")) }
     implementation(project(":domain"))
     implementation(project(":data"))
     implementation(project(":core:designsystem"))
