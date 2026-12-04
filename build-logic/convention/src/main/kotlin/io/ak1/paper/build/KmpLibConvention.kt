@@ -37,7 +37,8 @@ private fun Project.configureKmpLib(includeWeb: Boolean) {
     }
 
     // ":core:designsystem" -> "io.ak1.paper.core.designsystem"
-    val derivedNamespace = "io.ak1.paper" + path.replace(":", ".")
+    // (hyphenated path segments are squashed — they aren't valid Java identifiers)
+    val derivedNamespace = "io.ak1.paper" + path.replace(":", ".").replace("-", "")
 
     extensions.configure<KotlinMultiplatformExtension> {
         (this as ExtensionAware).extensions
