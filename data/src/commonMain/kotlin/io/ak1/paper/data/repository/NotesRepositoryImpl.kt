@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalTime::class)
+
 package io.ak1.paper.data.repository
 
 import io.ak1.paper.data.local.DoodleDao
@@ -9,8 +11,12 @@ import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
 import io.ak1.paper.domain.model.Note
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
 import io.ak1.paper.domain.repository.NotesRepository
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 class NotesRepositoryImpl(
     private val noteDao: NoteDao,
@@ -18,17 +24,30 @@ class NotesRepositoryImpl(
     private val imageDao: ImageDao,
 ) : NotesRepository {
 
-    override suspend fun create(note: Note) {
-        noteDao.insert(note.toEntity())
+    // Mutations run NonCancellable: they're multi-statement now, and the caller
+    // is often a ViewModel whose scope dies mid-write when its screen is popped
+    // (save-on-back). A started write must land whole.
+
+    override suspend fun create(note: Note) = withContext(NonCancellable) {
+        // REPLACE writes the full row, so carry the server revision across the
+        // upsert; the entity defaults re-mark it dirty and clear any tombstone
+        // (which is exactly what undo-by-recreate relies on).
+        val entity = note.toEntity()
+        entity.syncedRevision = noteDao.getSyncedRevision(note.noteId) ?: 0
+        noteDao.insert(entity)
     }
 
     override suspend fun getNote(noteId: String): NoteWithDoodleAndImage? =
         noteDao.getNoteById(noteId)?.toDomain()
 
-    override suspend fun delete(noteId: String) {
-        noteDao.deleteNote(noteId)
-        doodleDao.deleteDoodleByNote(noteId)
-        imageDao.deleteImageByNote(noteId)
+    override suspend fun delete(noteId: String) = withContext(NonCancellable) {
+        val now = Clock.System.now().toEpochMilliseconds()
+        noteDao.tombstone(noteId, now)
+        noteDao.purgeUnsynced(noteId)
+        doodleDao.tombstoneByNote(noteId, now)
+        doodleDao.purgeUnsyncedByNote(noteId)
+        imageDao.tombstoneByNote(noteId, now)
+        imageDao.purgeUnsyncedByNote(noteId)
     }
 
     override fun observeNotes(): Flow<List<NoteWithDoodleAndImage>> =

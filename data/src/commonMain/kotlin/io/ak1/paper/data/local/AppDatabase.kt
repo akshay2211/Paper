@@ -16,12 +16,15 @@ import io.ak1.paper.data.entity.NoteEntity
 internal const val DATABASE_NAME = "database-paper"
 
 @Database(
-    version = 6,
+    version = 7,
     entities = [NoteEntity::class, DoodleEntity::class, ImageEntity::class, FolderEntity::class],
     autoMigrations = [
         AutoMigration(from = 3, to = 4, spec = AppDatabase.MIGRATION_3_4::class),
         AutoMigration(from = 4, to = 5, spec = AppDatabase.MIGRATION_4_5::class),
         AutoMigration(from = 5, to = 6, spec = AppDatabase.MIGRATION_5_6::class),
+        // v7: sync metadata columns (deleted/pendingSync/syncedRevision) —
+        // pure additions with defaults, no spec needed.
+        AutoMigration(from = 6, to = 7),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)

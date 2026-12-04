@@ -71,6 +71,7 @@ internal fun Folder.toEntity(): FolderEntity = FolderEntity(name).also { it.id =
 
 internal fun NoteWithRelations.toDomain(): NoteWithDoodleAndImage = NoteWithDoodleAndImage(
     note = note.toDomain(),
-    imageList = imageList.map { it.toDomain() },
-    doodleList = doodleList.map { it.toDomain() },
+    // @Relation can't carry a WHERE clause — tombstoned media is filtered here.
+    imageList = imageList.filter { !it.deleted }.map { it.toDomain() },
+    doodleList = doodleList.filter { !it.deleted }.map { it.toDomain() },
 )

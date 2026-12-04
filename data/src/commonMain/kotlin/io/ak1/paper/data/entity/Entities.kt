@@ -19,6 +19,21 @@ private fun now(): Long = Clock.System.now().toEpochMilliseconds()
 open class ParentEntity {
     var createdOn: Long = now()
     var updatedOn: Long = now()
+
+    // Sync metadata (schema v7). Rows are soft-deleted once the server has
+    // seen them (`deleted` tombstones propagate the deletion on next sync);
+    // never-synced rows (syncedRevision == 0) are hard-deleted instead.
+    // Every local write marks the row dirty; the sync engine clears
+    // pendingSync and stamps syncedRevision when the server acks.
+    @ColumnInfo(defaultValue = "0")
+    var deleted: Boolean = false
+
+    // Existing (pre-v7) rows have never synced, so the migration default is dirty.
+    @ColumnInfo(defaultValue = "1")
+    var pendingSync: Boolean = true
+
+    @ColumnInfo(defaultValue = "0")
+    var syncedRevision: Long = 0
 }
 
 @Entity(tableName = "notes_table", indices = [Index(value = ["noteId"], unique = true)])
