@@ -1,0 +1,69 @@
+package io.ak1.paper.domain.sync
+
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Sync-facing rows: the schema-v7 metadata the UI never sees. [deleted] rows
+ * are tombstones awaiting propagation; [revision] is only meaningful on rows
+ * coming back from a backend. Media uris are local artifacts and never sync.
+ */
+data class SyncNote(
+    val noteId: String,
+    val folderId: String,
+    val description: String,
+    val createdOn: Long,
+    val updatedOn: Long,
+    val deleted: Boolean,
+    val revision: Long = 0,
+)
+
+data class SyncDoodle(
+    val doodleId: String,
+    val attachedNoteId: String,
+    val rawText: String,
+    val createdOn: Long,
+    val updatedOn: Long,
+    val deleted: Boolean,
+    val revision: Long = 0,
+)
+
+data class SyncImage(
+    val imageId: String,
+    val attachedNoteId: String,
+    val imageDesc: String?,
+    val createdOn: Long,
+    val updatedOn: Long,
+    val deleted: Boolean,
+    val revision: Long = 0,
+)
+
+/**
+ * The local store's sync port. A backend (contributed via local modules)
+ * drains dirty rows through it and applies remote state; implementations
+ * must preserve the schema-v7 invariants:
+ *
+ *  - acks only clear the dirty flag when the row is unchanged since the push
+ *    (guarded by updatedOn) — an edit during a push stays dirty;
+ *  - an acked tombstone is purged: once the server owns the deletion, the
+ *    local tombstone has done its job;
+ *  - remote rows apply last-write-wins on updatedOn and never overwrite a
+ *    dirty local row that is newer; applied rows arrive clean
+ *    (pendingSync = false, syncedRevision = revision);
+ *  - remote tombstones hard-delete locally.
+ */
+interface SyncLocalStore {
+    /** Emits whenever the amount of unsynced local work changes. */
+    val dirtyWork: Flow<Long>
+
+    suspend fun dirtyNotes(): List<SyncNote>
+    suspend fun dirtyDoodles(): List<SyncDoodle>
+    suspend fun dirtyImages(): List<SyncImage>
+
+    suspend fun applyNoteAck(noteId: String, pushedUpdatedOn: Long, revision: Long)
+    suspend fun applyDoodleAck(doodleId: String, pushedUpdatedOn: Long, revision: Long)
+    suspend fun applyImageAck(imageId: String, pushedUpdatedOn: Long, revision: Long)
+
+    suspend fun applyRemoteNote(row: SyncNote)
+    suspend fun applyRemoteDoodle(row: SyncDoodle)
+    suspend fun applyRemoteImage(row: SyncImage)
+}

@@ -33,6 +33,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun folderDao(): FolderDao
     abstract fun doodleDao(): DoodleDao
     abstract fun imageDao(): ImageDao
+    abstract fun syncDao(): SyncDao
 
     // Repeated @DeleteColumn, not @DeleteColumn.Entries: the explicit container
     // annotation fails KSP type resolution on native targets ([MissingType]).

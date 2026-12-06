@@ -1,0 +1,129 @@
+package io.ak1.paper.data.repository
+
+import io.ak1.paper.data.entity.DoodleEntity
+import io.ak1.paper.data.entity.ImageEntity
+import io.ak1.paper.data.entity.NoteEntity
+import io.ak1.paper.data.local.SyncDao
+import io.ak1.paper.domain.sync.SyncDoodle
+import io.ak1.paper.domain.sync.SyncImage
+import io.ak1.paper.domain.sync.SyncLocalStore
+import io.ak1.paper.domain.sync.SyncNote
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.withContext
+
+class SyncLocalStoreImpl(private val syncDao: SyncDao) : SyncLocalStore {
+
+    override val dirtyWork: Flow<Long> = syncDao.dirtyCount().distinctUntilChanged()
+
+    override suspend fun dirtyNotes(): List<SyncNote> =
+        syncDao.dirtyNotes().map {
+            SyncNote(it.noteId, it.folderId, it.description, it.createdOn, it.updatedOn, it.deleted)
+        }
+
+    override suspend fun dirtyDoodles(): List<SyncDoodle> =
+        syncDao.dirtyDoodles().map {
+            SyncDoodle(it.doodleid, it.attachedNoteId, it.rawText, it.createdOn, it.updatedOn, it.deleted)
+        }
+
+    override suspend fun dirtyImages(): List<SyncImage> =
+        syncDao.dirtyImages().map {
+            SyncImage(it.imageId, it.attachedNoteId, it.imageDesc, it.createdOn, it.updatedOn, it.deleted)
+        }
+
+    // Acks guard on updatedOn: a row edited while its push was in flight
+    // keeps its dirty flag (the purge/update predicates simply don't match).
+    // An acked tombstone is purged — the server owns the deletion now.
+
+    override suspend fun applyNoteAck(noteId: String, pushedUpdatedOn: Long, revision: Long) =
+        withContext(NonCancellable) {
+            syncDao.purgeAckedNoteTombstone(noteId, pushedUpdatedOn)
+            syncDao.markNoteSynced(noteId, pushedUpdatedOn, revision)
+        }
+
+    override suspend fun applyDoodleAck(doodleId: String, pushedUpdatedOn: Long, revision: Long) =
+        withContext(NonCancellable) {
+            syncDao.purgeAckedDoodleTombstone(doodleId, pushedUpdatedOn)
+            syncDao.markDoodleSynced(doodleId, pushedUpdatedOn, revision)
+        }
+
+    override suspend fun applyImageAck(imageId: String, pushedUpdatedOn: Long, revision: Long) =
+        withContext(NonCancellable) {
+            syncDao.purgeAckedImageTombstone(imageId, pushedUpdatedOn)
+            syncDao.markImageSynced(imageId, pushedUpdatedOn, revision)
+        }
+
+    // Remote applies: last-write-wins on updatedOn. A dirty local row that is
+    // strictly newer wins for now — it pushes later and the server decides.
+    // Applied rows land clean; remote tombstones hard-delete.
+
+    override suspend fun applyRemoteNote(row: SyncNote) = withContext(NonCancellable) {
+        val dirtyLocal = syncDao.dirtyNoteUpdatedOn(row.noteId)
+        if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
+        if (row.deleted) {
+            syncDao.hardDeleteNote(row.noteId)
+        } else {
+            syncDao.upsertNote(
+                NoteEntity(folderId = row.folderId, description = row.description).also {
+                    it.noteId = row.noteId
+                    it.createdOn = row.createdOn
+                    it.updatedOn = row.updatedOn
+                    it.deleted = false
+                    it.pendingSync = false
+                    it.syncedRevision = row.revision
+                },
+            )
+        }
+    }
+
+    override suspend fun applyRemoteDoodle(row: SyncDoodle) = withContext(NonCancellable) {
+        val dirtyLocal = syncDao.dirtyDoodleUpdatedOn(row.doodleId)
+        if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
+        if (row.deleted) {
+            syncDao.hardDeleteDoodle(row.doodleId)
+        } else {
+            // uris are local render artifacts and never sync; keep whatever
+            // this device already has (empty on a fresh pull).
+            val localUri = syncDao.doodleUri(row.doodleId).orEmpty()
+            syncDao.upsertDoodle(
+                DoodleEntity(
+                    attachedNoteId = row.attachedNoteId,
+                    rawText = row.rawText,
+                    uri = localUri,
+                ).also {
+                    it.doodleid = row.doodleId
+                    it.createdOn = row.createdOn
+                    it.updatedOn = row.updatedOn
+                    it.deleted = false
+                    it.pendingSync = false
+                    it.syncedRevision = row.revision
+                },
+            )
+        }
+    }
+
+    override suspend fun applyRemoteImage(row: SyncImage) = withContext(NonCancellable) {
+        val dirtyLocal = syncDao.dirtyImageUpdatedOn(row.imageId)
+        if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
+        if (row.deleted) {
+            syncDao.hardDeleteImage(row.imageId)
+        } else {
+            val localUri = syncDao.imageUri(row.imageId).orEmpty()
+            syncDao.upsertImage(
+                ImageEntity(
+                    attachedNoteId = row.attachedNoteId,
+                    imageDesc = row.imageDesc,
+                    uri = localUri,
+                ).also {
+                    it.imageId = row.imageId
+                    it.createdOn = row.createdOn
+                    it.updatedOn = row.updatedOn
+                    it.deleted = false
+                    it.pendingSync = false
+                    it.syncedRevision = row.revision
+                },
+            )
+        }
+    }
+}

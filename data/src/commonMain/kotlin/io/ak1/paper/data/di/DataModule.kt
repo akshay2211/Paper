@@ -5,12 +5,14 @@ import io.ak1.paper.data.preferences.PreferencesRepositoryImpl
 import io.ak1.paper.data.repository.DoodlesRepositoryImpl
 import io.ak1.paper.data.repository.ImageRepositoryImpl
 import io.ak1.paper.data.repository.NotesRepositoryImpl
+import io.ak1.paper.data.repository.SyncLocalStoreImpl
 import io.ak1.paper.data.repository.UndoableNoteDeletionImpl
 import io.ak1.paper.domain.repository.DoodlesRepository
 import io.ak1.paper.domain.repository.ImageRepository
 import io.ak1.paper.domain.repository.NotesRepository
 import io.ak1.paper.domain.repository.PreferencesRepository
 import io.ak1.paper.domain.repository.UndoableNoteDeletion
+import io.ak1.paper.domain.sync.SyncLocalStore
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -27,6 +29,10 @@ val dataModule = module {
     single { get<AppDatabase>().doodleDao() }
     single { get<AppDatabase>().imageDao() }
     single { get<AppDatabase>().folderDao() }
+    single { get<AppDatabase>().syncDao() }
+
+    // Consumed by an optional sync backend (local modules); harmless otherwise.
+    single<SyncLocalStore> { SyncLocalStoreImpl(get()) }
 
     single<PreferencesRepository> { PreferencesRepositoryImpl(get()) }
     single<DoodlesRepository> { DoodlesRepositoryImpl(get()) }

@@ -22,9 +22,11 @@ android {
 
     sourceSets.getByName("main").kotlin {
         if (localBridgeDirs.isEmpty()) {
-            srcDir("src/localDefault/kotlin")
+            directories.add("src/localDefault/kotlin")
         } else {
-            localBridgeDirs.forEach { srcDir(it) }
+            // Paths resolve against the module dir, so bridge dirs that live
+            // under the repo root need their full path.
+            localBridgeDirs.forEach { directories.add(it.absolutePath) }
         }
     }
 

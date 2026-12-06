@@ -2,7 +2,7 @@
 # Toolchain
 # AGP 9: built-in Kotlin (no kotlin-android plugin), KMP modules use
 # com.android.kotlin.multiplatform.library. Requires Gradle 9.1+, KSP 2.3.1+.
-agp = "9.5.3"
+agp = "9.4.0"
 kotlin = "2.5.0"
 # KSP uses standalone versioning since 2.3.0; 2.3.14 verified against Kotlin 2.4 and 2.5
 ksp = "2.3.14"

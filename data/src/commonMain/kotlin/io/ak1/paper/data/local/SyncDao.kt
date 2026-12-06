@@ -1,0 +1,92 @@
+package io.ak1.paper.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import io.ak1.paper.data.entity.DoodleEntity
+import io.ak1.paper.data.entity.ImageEntity
+import io.ak1.paper.data.entity.NoteEntity
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Sync-engine access: dirty-row drains, ack application, and remote applies.
+ * Separate from the UI-facing DAOs because every query here is deliberate
+ * about the v7 metadata (tombstones included, dirty guards on updatedOn).
+ */
+@Dao
+interface SyncDao {
+
+    // ---- dirty drains (tombstones included) ----
+
+    @Query("SELECT * FROM notes_table WHERE pendingSync = 1")
+    suspend fun dirtyNotes(): List<NoteEntity>
+
+    @Query("SELECT * FROM doodle_table WHERE pendingSync = 1")
+    suspend fun dirtyDoodles(): List<DoodleEntity>
+
+    @Query("SELECT * FROM image_table WHERE pendingSync = 1")
+    suspend fun dirtyImages(): List<ImageEntity>
+
+    @Query(
+        "SELECT (SELECT COUNT(*) FROM notes_table WHERE pendingSync = 1) + " +
+            "(SELECT COUNT(*) FROM doodle_table WHERE pendingSync = 1) + " +
+            "(SELECT COUNT(*) FROM image_table WHERE pendingSync = 1)",
+    )
+    fun dirtyCount(): Flow<Long>
+
+    // ---- acks: only touch the row if it hasn't changed since the push ----
+
+    @Query("DELETE FROM notes_table WHERE noteId = :id AND deleted = 1 AND updatedOn = :pushedUpdatedOn")
+    suspend fun purgeAckedNoteTombstone(id: String, pushedUpdatedOn: Long)
+
+    @Query("UPDATE notes_table SET pendingSync = 0, syncedRevision = :revision WHERE noteId = :id AND updatedOn = :pushedUpdatedOn")
+    suspend fun markNoteSynced(id: String, pushedUpdatedOn: Long, revision: Long)
+
+    @Query("DELETE FROM doodle_table WHERE doodleid = :id AND deleted = 1 AND updatedOn = :pushedUpdatedOn")
+    suspend fun purgeAckedDoodleTombstone(id: String, pushedUpdatedOn: Long)
+
+    @Query("UPDATE doodle_table SET pendingSync = 0, syncedRevision = :revision WHERE doodleid = :id AND updatedOn = :pushedUpdatedOn")
+    suspend fun markDoodleSynced(id: String, pushedUpdatedOn: Long, revision: Long)
+
+    @Query("DELETE FROM image_table WHERE imageId = :id AND deleted = 1 AND updatedOn = :pushedUpdatedOn")
+    suspend fun purgeAckedImageTombstone(id: String, pushedUpdatedOn: Long)
+
+    @Query("UPDATE image_table SET pendingSync = 0, syncedRevision = :revision WHERE imageId = :id AND updatedOn = :pushedUpdatedOn")
+    suspend fun markImageSynced(id: String, pushedUpdatedOn: Long, revision: Long)
+
+    // ---- remote applies ----
+
+    @Query("SELECT updatedOn FROM notes_table WHERE noteId = :id AND pendingSync = 1")
+    suspend fun dirtyNoteUpdatedOn(id: String): Long?
+
+    @Query("SELECT updatedOn FROM doodle_table WHERE doodleid = :id AND pendingSync = 1")
+    suspend fun dirtyDoodleUpdatedOn(id: String): Long?
+
+    @Query("SELECT updatedOn FROM image_table WHERE imageId = :id AND pendingSync = 1")
+    suspend fun dirtyImageUpdatedOn(id: String): Long?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertNote(note: NoteEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertDoodle(doodle: DoodleEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertImage(image: ImageEntity)
+
+    @Query("DELETE FROM notes_table WHERE noteId = :id")
+    suspend fun hardDeleteNote(id: String)
+
+    @Query("DELETE FROM doodle_table WHERE doodleid = :id")
+    suspend fun hardDeleteDoodle(id: String)
+
+    @Query("DELETE FROM image_table WHERE imageId = :id")
+    suspend fun hardDeleteImage(id: String)
+
+    @Query("SELECT uri FROM doodle_table WHERE doodleid = :id")
+    suspend fun doodleUri(id: String): String?
+
+    @Query("SELECT uri FROM image_table WHERE imageId = :id")
+    suspend fun imageUri(id: String): String?
+}
