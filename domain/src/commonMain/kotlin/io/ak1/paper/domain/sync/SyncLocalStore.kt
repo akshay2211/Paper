@@ -37,6 +37,19 @@ data class SyncImage(
     val revision: Long = 0,
 )
 
+/** Schema-v8 content block; [payload] is the kind-specific JSON, synced verbatim. */
+data class SyncBlock(
+    val blockId: String,
+    val attachedNoteId: String,
+    val type: String,
+    val orderKey: String,
+    val payload: String,
+    val createdOn: Long,
+    val updatedOn: Long,
+    val deleted: Boolean,
+    val revision: Long = 0,
+)
+
 /**
  * The local store's sync port. A backend (contributed via local modules)
  * drains dirty rows through it and applies remote state; implementations
@@ -58,12 +71,15 @@ interface SyncLocalStore {
     suspend fun dirtyNotes(): List<SyncNote>
     suspend fun dirtyDoodles(): List<SyncDoodle>
     suspend fun dirtyImages(): List<SyncImage>
+    suspend fun dirtyBlocks(): List<SyncBlock>
 
     suspend fun applyNoteAck(noteId: String, pushedUpdatedOn: Long, revision: Long)
     suspend fun applyDoodleAck(doodleId: String, pushedUpdatedOn: Long, revision: Long)
     suspend fun applyImageAck(imageId: String, pushedUpdatedOn: Long, revision: Long)
+    suspend fun applyBlockAck(blockId: String, pushedUpdatedOn: Long, revision: Long)
 
     suspend fun applyRemoteNote(row: SyncNote)
     suspend fun applyRemoteDoodle(row: SyncDoodle)
     suspend fun applyRemoteImage(row: SyncImage)
+    suspend fun applyRemoteBlock(row: SyncBlock)
 }

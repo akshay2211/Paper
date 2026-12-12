@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import io.ak1.paper.data.entity.BlockEntity
 import io.ak1.paper.data.entity.DoodleEntity
 import io.ak1.paper.data.entity.FolderEntity
 import io.ak1.paper.data.entity.ImageEntity
@@ -100,4 +101,53 @@ interface NoteDao {
 interface FolderDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(folder: FolderEntity)
+}
+
+@Dao
+interface BlockDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(block: BlockEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(blocks: List<BlockEntity>)
+
+    @Query("SELECT * FROM block_table WHERE attachedNoteId = :noteId AND deleted = 0 ORDER BY orderKey")
+    fun getBlocksByNoteFlow(noteId: String): Flow<List<BlockEntity>>
+
+    @Query("SELECT * FROM block_table WHERE attachedNoteId = :noteId AND deleted = 0 ORDER BY orderKey")
+    suspend fun getBlocksByNote(noteId: String): List<BlockEntity>
+
+    /** Tombstones included — consumers deciding "was this ever a block" need them. */
+    @Query("SELECT * FROM block_table WHERE attachedNoteId = :noteId ORDER BY orderKey")
+    suspend fun getAllBlocksByNote(noteId: String): List<BlockEntity>
+
+    @Query("SELECT * FROM block_table WHERE blockId = :id AND deleted = 0")
+    suspend fun getBlockById(id: String): BlockEntity?
+
+    /**
+     * Counts every row including tombstones — the lazy-backfill guard must
+     * distinguish "never had blocks" from "user deleted them all".
+     */
+    @Query("SELECT COUNT(*) FROM block_table WHERE attachedNoteId = :noteId")
+    suspend fun countAllForNote(noteId: String): Long
+
+    @Query("SELECT syncedRevision FROM block_table WHERE blockId = :id")
+    suspend fun getSyncedRevision(id: String): Long?
+
+    @Query("UPDATE block_table SET deleted = 1, pendingSync = 1, updatedOn = :now WHERE blockId = :id AND syncedRevision > 0")
+    suspend fun tombstone(id: String, now: Long)
+
+    // Blocks deviate from the v7 purge rule: a never-synced deletion keeps a
+    // QUIET tombstone (deleted, but not dirty — the server never saw the row,
+    // so there is nothing to push). The row survives purely as the lazy
+    // backfill's "this note has had blocks" marker; purging it would let a
+    // reopen resurrect the legacy description.
+    @Query("UPDATE block_table SET deleted = 1, pendingSync = 0, updatedOn = :now WHERE blockId = :id AND syncedRevision = 0")
+    suspend fun tombstoneUnsyncedQuietly(id: String, now: Long)
+
+    @Query("UPDATE block_table SET deleted = 1, pendingSync = 1, updatedOn = :now WHERE attachedNoteId = :noteId AND syncedRevision > 0")
+    suspend fun tombstoneByNote(noteId: String, now: Long)
+
+    @Query("UPDATE block_table SET deleted = 1, pendingSync = 0, updatedOn = :now WHERE attachedNoteId = :noteId AND syncedRevision = 0")
+    suspend fun tombstoneUnsyncedQuietlyByNote(noteId: String, now: Long)
 }

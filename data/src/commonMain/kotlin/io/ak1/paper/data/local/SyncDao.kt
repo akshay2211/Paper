@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import io.ak1.paper.data.entity.BlockEntity
 import io.ak1.paper.data.entity.DoodleEntity
 import io.ak1.paper.data.entity.ImageEntity
 import io.ak1.paper.data.entity.NoteEntity
@@ -28,10 +29,14 @@ interface SyncDao {
     @Query("SELECT * FROM image_table WHERE pendingSync = 1")
     suspend fun dirtyImages(): List<ImageEntity>
 
+    @Query("SELECT * FROM block_table WHERE pendingSync = 1")
+    suspend fun dirtyBlocks(): List<BlockEntity>
+
     @Query(
         "SELECT (SELECT COUNT(*) FROM notes_table WHERE pendingSync = 1) + " +
             "(SELECT COUNT(*) FROM doodle_table WHERE pendingSync = 1) + " +
-            "(SELECT COUNT(*) FROM image_table WHERE pendingSync = 1)",
+            "(SELECT COUNT(*) FROM image_table WHERE pendingSync = 1) + " +
+            "(SELECT COUNT(*) FROM block_table WHERE pendingSync = 1)",
     )
     fun dirtyCount(): Flow<Long>
 
@@ -55,6 +60,12 @@ interface SyncDao {
     @Query("UPDATE image_table SET pendingSync = 0, syncedRevision = :revision WHERE imageId = :id AND updatedOn = :pushedUpdatedOn")
     suspend fun markImageSynced(id: String, pushedUpdatedOn: Long, revision: Long)
 
+    @Query("DELETE FROM block_table WHERE blockId = :id AND deleted = 1 AND updatedOn = :pushedUpdatedOn")
+    suspend fun purgeAckedBlockTombstone(id: String, pushedUpdatedOn: Long)
+
+    @Query("UPDATE block_table SET pendingSync = 0, syncedRevision = :revision WHERE blockId = :id AND updatedOn = :pushedUpdatedOn")
+    suspend fun markBlockSynced(id: String, pushedUpdatedOn: Long, revision: Long)
+
     // ---- remote applies ----
 
     @Query("SELECT updatedOn FROM notes_table WHERE noteId = :id AND pendingSync = 1")
@@ -66,6 +77,9 @@ interface SyncDao {
     @Query("SELECT updatedOn FROM image_table WHERE imageId = :id AND pendingSync = 1")
     suspend fun dirtyImageUpdatedOn(id: String): Long?
 
+    @Query("SELECT updatedOn FROM block_table WHERE blockId = :id AND pendingSync = 1")
+    suspend fun dirtyBlockUpdatedOn(id: String): Long?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertNote(note: NoteEntity)
 
@@ -75,6 +89,9 @@ interface SyncDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertImage(image: ImageEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertBlock(block: BlockEntity)
+
     @Query("DELETE FROM notes_table WHERE noteId = :id")
     suspend fun hardDeleteNote(id: String)
 
@@ -83,6 +100,9 @@ interface SyncDao {
 
     @Query("DELETE FROM image_table WHERE imageId = :id")
     suspend fun hardDeleteImage(id: String)
+
+    @Query("DELETE FROM block_table WHERE blockId = :id")
+    suspend fun hardDeleteBlock(id: String)
 
     @Query("SELECT uri FROM doodle_table WHERE doodleid = :id")
     suspend fun doodleUri(id: String): String?

@@ -1,9 +1,11 @@
 package io.ak1.paper.data.repository
 
+import io.ak1.paper.data.entity.BlockEntity
 import io.ak1.paper.data.entity.DoodleEntity
 import io.ak1.paper.data.entity.ImageEntity
 import io.ak1.paper.data.entity.NoteEntity
 import io.ak1.paper.data.local.SyncDao
+import io.ak1.paper.domain.sync.SyncBlock
 import io.ak1.paper.domain.sync.SyncDoodle
 import io.ak1.paper.domain.sync.SyncImage
 import io.ak1.paper.domain.sync.SyncLocalStore
@@ -32,6 +34,11 @@ class SyncLocalStoreImpl(private val syncDao: SyncDao) : SyncLocalStore {
             SyncImage(it.imageId, it.attachedNoteId, it.imageDesc, it.createdOn, it.updatedOn, it.deleted)
         }
 
+    override suspend fun dirtyBlocks(): List<SyncBlock> =
+        syncDao.dirtyBlocks().map {
+            SyncBlock(it.blockId, it.attachedNoteId, it.type, it.orderKey, it.payload, it.createdOn, it.updatedOn, it.deleted)
+        }
+
     // Acks guard on updatedOn: a row edited while its push was in flight
     // keeps its dirty flag (the purge/update predicates simply don't match).
     // An acked tombstone is purged — the server owns the deletion now.
@@ -52,6 +59,12 @@ class SyncLocalStoreImpl(private val syncDao: SyncDao) : SyncLocalStore {
         withContext(NonCancellable) {
             syncDao.purgeAckedImageTombstone(imageId, pushedUpdatedOn)
             syncDao.markImageSynced(imageId, pushedUpdatedOn, revision)
+        }
+
+    override suspend fun applyBlockAck(blockId: String, pushedUpdatedOn: Long, revision: Long) =
+        withContext(NonCancellable) {
+            syncDao.purgeAckedBlockTombstone(blockId, pushedUpdatedOn)
+            syncDao.markBlockSynced(blockId, pushedUpdatedOn, revision)
         }
 
     // Remote applies: last-write-wins on updatedOn. A dirty local row that is
@@ -93,6 +106,30 @@ class SyncLocalStoreImpl(private val syncDao: SyncDao) : SyncLocalStore {
                     uri = localUri,
                 ).also {
                     it.doodleid = row.doodleId
+                    it.createdOn = row.createdOn
+                    it.updatedOn = row.updatedOn
+                    it.deleted = false
+                    it.pendingSync = false
+                    it.syncedRevision = row.revision
+                },
+            )
+        }
+    }
+
+    override suspend fun applyRemoteBlock(row: SyncBlock) = withContext(NonCancellable) {
+        val dirtyLocal = syncDao.dirtyBlockUpdatedOn(row.blockId)
+        if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
+        if (row.deleted) {
+            syncDao.hardDeleteBlock(row.blockId)
+        } else {
+            syncDao.upsertBlock(
+                BlockEntity(
+                    attachedNoteId = row.attachedNoteId,
+                    type = row.type,
+                    orderKey = row.orderKey,
+                    payload = row.payload,
+                ).also {
+                    it.blockId = row.blockId
                     it.createdOn = row.createdOn
                     it.updatedOn = row.updatedOn
                     it.deleted = false

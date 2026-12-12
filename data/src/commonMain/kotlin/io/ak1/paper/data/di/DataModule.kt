@@ -2,11 +2,13 @@ package io.ak1.paper.data.di
 
 import io.ak1.paper.data.local.AppDatabase
 import io.ak1.paper.data.preferences.PreferencesRepositoryImpl
+import io.ak1.paper.data.repository.BlocksRepositoryImpl
 import io.ak1.paper.data.repository.DoodlesRepositoryImpl
 import io.ak1.paper.data.repository.ImageRepositoryImpl
 import io.ak1.paper.data.repository.NotesRepositoryImpl
 import io.ak1.paper.data.repository.SyncLocalStoreImpl
 import io.ak1.paper.data.repository.UndoableNoteDeletionImpl
+import io.ak1.paper.domain.repository.BlocksRepository
 import io.ak1.paper.domain.repository.DoodlesRepository
 import io.ak1.paper.domain.repository.ImageRepository
 import io.ak1.paper.domain.repository.NotesRepository
@@ -29,6 +31,7 @@ val dataModule = module {
     single { get<AppDatabase>().doodleDao() }
     single { get<AppDatabase>().imageDao() }
     single { get<AppDatabase>().folderDao() }
+    single { get<AppDatabase>().blockDao() }
     single { get<AppDatabase>().syncDao() }
 
     // Consumed by an optional sync backend (local modules); harmless otherwise.
@@ -37,6 +40,7 @@ val dataModule = module {
     single<PreferencesRepository> { PreferencesRepositoryImpl(get()) }
     single<DoodlesRepository> { DoodlesRepositoryImpl(get()) }
     single<ImageRepository> { ImageRepositoryImpl(get()) }
-    single<NotesRepository> { NotesRepositoryImpl(get(), get(), get()) }
-    single<UndoableNoteDeletion> { UndoableNoteDeletionImpl(get(), get(), get()) }
+    single<NotesRepository> { NotesRepositoryImpl(get(), get(), get(), get()) }
+    single<BlocksRepository> { BlocksRepositoryImpl(get(), get()) }
+    single<UndoableNoteDeletion> { UndoableNoteDeletionImpl(get(), get(), get(), get()) }
 }

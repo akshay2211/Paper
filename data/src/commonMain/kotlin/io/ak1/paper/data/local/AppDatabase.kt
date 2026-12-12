@@ -8,6 +8,7 @@ import androidx.room.RenameColumn
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import androidx.room.migration.AutoMigrationSpec
+import io.ak1.paper.data.entity.BlockEntity
 import io.ak1.paper.data.entity.DoodleEntity
 import io.ak1.paper.data.entity.FolderEntity
 import io.ak1.paper.data.entity.ImageEntity
@@ -16,8 +17,8 @@ import io.ak1.paper.data.entity.NoteEntity
 internal const val DATABASE_NAME = "database-paper"
 
 @Database(
-    version = 7,
-    entities = [NoteEntity::class, DoodleEntity::class, ImageEntity::class, FolderEntity::class],
+    version = 8,
+    entities = [NoteEntity::class, DoodleEntity::class, ImageEntity::class, FolderEntity::class, BlockEntity::class],
     autoMigrations = [
         AutoMigration(from = 3, to = 4, spec = AppDatabase.MIGRATION_3_4::class),
         AutoMigration(from = 4, to = 5, spec = AppDatabase.MIGRATION_4_5::class),
@@ -25,6 +26,11 @@ internal const val DATABASE_NAME = "database-paper"
         // v7: sync metadata columns (deleted/pendingSync/syncedRevision) —
         // pure additions with defaults, no spec needed.
         AutoMigration(from = 6, to = 7),
+        // v8: block_table (block-based editor) — new table only. Existing note
+        // bodies are NOT backfilled here: blocks are derived lazily on first
+        // read of each note, which also covers notes that arrive over sync
+        // from devices still writing only `description`.
+        AutoMigration(from = 7, to = 8),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -33,6 +39,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun folderDao(): FolderDao
     abstract fun doodleDao(): DoodleDao
     abstract fun imageDao(): ImageDao
+    abstract fun blockDao(): BlockDao
     abstract fun syncDao(): SyncDao
 
     // Repeated @DeleteColumn, not @DeleteColumn.Entries: the explicit container

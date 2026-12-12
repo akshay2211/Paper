@@ -5,6 +5,7 @@ import androidx.room.useReaderConnection
 import androidx.room.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import io.ak1.paper.data.local.AppDatabase
+import io.ak1.paper.data.repository.BlocksRepositoryImpl
 import io.ak1.paper.data.repository.DoodlesRepositoryImpl
 import io.ak1.paper.data.repository.ImageRepositoryImpl
 import io.ak1.paper.data.repository.NotesRepositoryImpl
@@ -47,7 +48,7 @@ class SyncMetadataTest {
         db.close()
     }
 
-    private fun notesRepo() = NotesRepositoryImpl(db.noteDao(), db.doodleDao(), db.imageDao())
+    private fun notesRepo() = NotesRepositoryImpl(db.noteDao(), db.doodleDao(), db.imageDao(), db.blockDao())
 
     private fun note(id: String, text: String = "body") =
         Note(noteId = id, folderId = DEFAULT_FOLDER_ID, description = text)
@@ -130,7 +131,7 @@ class SyncMetadataTest {
     fun undoRestoresATombstonedNoteWithItsRevision() = runTest {
         val repo = notesRepo()
         val doodles = DoodlesRepositoryImpl(db.doodleDao())
-        val undoable = UndoableNoteDeletionImpl(repo, doodles, ImageRepositoryImpl(db.imageDao()))
+        val undoable = UndoableNoteDeletionImpl(repo, doodles, ImageRepositoryImpl(db.imageDao()), BlocksRepositoryImpl(db.blockDao(), db.noteDao()))
         repo.create(note("n1"))
         doodles.create(Doodle(doodleId = "d1", attachedNoteId = "n1", rawText = "{}"))
         markNoteSynced("n1", revision = 5)

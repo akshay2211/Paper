@@ -38,7 +38,7 @@ class SyncLocalStoreTest {
     }
 
     private fun store() = SyncLocalStoreImpl(db.syncDao())
-    private fun notesRepo() = NotesRepositoryImpl(db.noteDao(), db.doodleDao(), db.imageDao())
+    private fun notesRepo() = NotesRepositoryImpl(db.noteDao(), db.doodleDao(), db.imageDao(), db.blockDao())
 
     private fun note(id: String, text: String = "body", updatedOn: Long = 100) =
         Note(noteId = id, folderId = DEFAULT_FOLDER_ID, description = text, updatedOn = updatedOn)

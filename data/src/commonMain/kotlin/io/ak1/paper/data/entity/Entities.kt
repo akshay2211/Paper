@@ -65,6 +65,31 @@ data class ImageEntity(
     var imageId: String = newId()
 }
 
+/**
+ * Schema v8: one row per content block of a note (the block-based editor).
+ * [type] names the block kind ("paragraph", "todo", "image", ...), [payload]
+ * carries the kind-specific JSON (rich text, checked state, media refs) so new
+ * kinds never need a schema migration. [orderKey] is a fractional index
+ * (see OrderKeys): inserting between neighbours writes one row and sorting is
+ * plain lexicographic ORDER BY.
+ */
+@Entity(
+    tableName = "block_table",
+    indices = [
+        Index(value = ["blockId"], unique = true),
+        Index(value = ["attachedNoteId"]),
+    ],
+)
+data class BlockEntity(
+    var attachedNoteId: String,
+    var type: String,
+    var orderKey: String,
+    var payload: String,
+) : ParentEntity() {
+    @PrimaryKey
+    var blockId: String = newId()
+}
+
 @Entity(tableName = "folder_table", indices = [Index(value = ["id"], unique = true)])
 data class FolderEntity(
     var name: String,

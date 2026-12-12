@@ -2,6 +2,7 @@
 
 package io.ak1.paper.data.repository
 
+import io.ak1.paper.data.local.BlockDao
 import io.ak1.paper.data.local.DoodleDao
 import io.ak1.paper.data.local.ImageDao
 import io.ak1.paper.data.local.NoteDao
@@ -22,6 +23,7 @@ class NotesRepositoryImpl(
     private val noteDao: NoteDao,
     private val doodleDao: DoodleDao,
     private val imageDao: ImageDao,
+    private val blockDao: BlockDao,
 ) : NotesRepository {
 
     // Mutations run NonCancellable: they're multi-statement now, and the caller
@@ -48,6 +50,8 @@ class NotesRepositoryImpl(
         doodleDao.purgeUnsyncedByNote(noteId)
         imageDao.tombstoneByNote(noteId, now)
         imageDao.purgeUnsyncedByNote(noteId)
+        blockDao.tombstoneByNote(noteId, now)
+        blockDao.tombstoneUnsyncedQuietlyByNote(noteId, now)
     }
 
     override fun observeNotes(): Flow<List<NoteWithDoodleAndImage>> =
