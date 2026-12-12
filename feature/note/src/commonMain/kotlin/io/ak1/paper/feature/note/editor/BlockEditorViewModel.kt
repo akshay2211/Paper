@@ -39,8 +39,12 @@ import kotlinx.coroutines.sync.withLock
  */
 const val BLOCK_LAB_NOTE_ID = "00000000-0000-4000-8000-00000000b10c"
 
-/** Resolved rendering info for a media block's [MediaBlock.mediaId]. */
-data class MediaRef(val uri: String, val isDoodle: Boolean)
+/**
+ * Resolved rendering info for a media block's [MediaBlock.mediaId].
+ * [rawText] carries a doodle's stroke data so blocks can render strokes
+ * directly when the local PNG doesn't exist yet (fresh sync arrival).
+ */
+data class MediaRef(val uri: String, val isDoodle: Boolean, val rawText: String? = null)
 
 /**
  * DB-backed owner of a [BlockEditorState]. Content loads once into the editor
@@ -115,7 +119,9 @@ class BlockEditorViewModel(
             notesRepository.getNoteByFlow(noteId).collect { note ->
                 noteSnapshot = note
                 _media.value = buildMap {
-                    note?.doodleList?.forEach { put(it.doodleId, MediaRef(it.uri, isDoodle = true)) }
+                    note?.doodleList?.forEach {
+                        put(it.doodleId, MediaRef(it.uri, isDoodle = true, rawText = it.rawText))
+                    }
                     note?.imageList?.forEach { put(it.imageId, MediaRef(it.uri, isDoodle = false)) }
                 }
                 adoptUnlinkedMedia(note)
