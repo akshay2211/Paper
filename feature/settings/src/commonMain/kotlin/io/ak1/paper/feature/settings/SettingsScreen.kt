@@ -3,6 +3,7 @@
 package io.ak1.paper.feature.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,7 +62,12 @@ import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 
 @Composable
-fun SettingsScreen(navigateUp: () -> Unit, openWith: (String) -> Unit) {
+fun SettingsScreen(
+    navigateUp: () -> Unit,
+    // Lab prototype entry (block editor); hosts that don't wire it get no row.
+    openLab: (() -> Unit)? = null,
+    openWith: (String) -> Unit,
+) {
     Scaffold(
         Modifier
             .fillMaxSize()
@@ -180,6 +186,31 @@ fun SettingsScreen(navigateUp: () -> Unit, openWith: (String) -> Unit) {
                     koin.getAll<SettingsExtension>().sortedBy { it.order }
                 }
                 extensions.forEach { it.Section() }
+
+                if (openLab != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = openLab)
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f, true)) {
+                            Text(
+                                "Labs",
+                                style = MaterialTheme.typography.headlineSmall,
+                                maxLines = 2,
+                                textAlign = TextAlign.Start,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "Block editor playground note",
+                                style = MaterialTheme.typography.labelSmall,
+                                textAlign = TextAlign.Start,
+                            )
+                        }
+                    }
+                }
 
                 Column(
                     Modifier.weight(1f, true),

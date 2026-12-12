@@ -24,3 +24,7 @@ data class ImageRoute(val noteId: String, val chooser: String)
 
 @Serializable
 data class PreviewRoute(val noteId: String, val index: Int)
+
+// Lab prototype (block-based editor); entry lives behind Settings → Labs.
+@Serializable
+data object BlockEditorLabRoute

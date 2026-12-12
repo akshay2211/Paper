@@ -19,8 +19,9 @@ import io.ak1.paper.domain.repository.THEME_DARK
 import io.ak1.paper.domain.repository.THEME_LIGHT
 import io.ak1.paper.domain.repository.THEME_SYSTEM
 import io.ak1.paper.feature.home.HomeScreen
-import io.ak1.paper.feature.note.NoteScreen
 import io.ak1.paper.feature.note.doodle.DoodleScreen
+import io.ak1.paper.feature.note.editor.BLOCK_LAB_NOTE_ID
+import io.ak1.paper.feature.note.editor.BlockEditorScreen
 import io.ak1.paper.feature.note.preview.PreviewScreen
 import io.ak1.paper.feature.search.SearchScreen
 import io.ak1.paper.feature.settings.SettingsScreen
@@ -59,7 +60,9 @@ fun PaperApp() {
                 }
                 composable<NoteRoute> { entry ->
                     val route = entry.toRoute<NoteRoute>()
-                    NoteScreen(
+                    // Block-based editor is the note editor now; the legacy
+                    // NoteScreen remains in the codebase but unrouted.
+                    BlockEditorScreen(
                         noteId = route.noteId,
                         onOpenDoodle = { doodleId ->
                             navController.navigate(DoodleRoute(route.noteId, doodleId.orEmpty()))
@@ -96,7 +99,23 @@ fun PaperApp() {
                     )
                 }
                 composable<SettingsRoute> {
-                    SettingsScreen({ navController.navigateUp() }) { uriHandler.openUri(it) }
+                    SettingsScreen(
+                        navigateUp = { navController.navigateUp() },
+                        openLab = { navController.navigate(BlockEditorLabRoute) },
+                    ) { uriHandler.openUri(it) }
+                }
+                composable<BlockEditorLabRoute> {
+                    BlockEditorScreen(
+                        noteId = BLOCK_LAB_NOTE_ID,
+                        onOpenDoodle = { doodleId ->
+                            navController.navigate(DoodleRoute(BLOCK_LAB_NOTE_ID, doodleId.orEmpty()))
+                        },
+                        onOpenImage = { /* no capture seam on these platforms */ },
+                        onOpenPreview = { index ->
+                            navController.navigate(PreviewRoute(BLOCK_LAB_NOTE_ID, index))
+                        },
+                        backPress = { navController.navigateUp() },
+                    )
                 }
             }
         }

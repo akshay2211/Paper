@@ -1,0 +1,310 @@
+@file:OptIn(ExperimentalTime::class)
+
+package io.ak1.paper.feature.note.editor
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.ak1.paper.domain.model.BlockType
+import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
+import io.ak1.paper.domain.model.Note
+import io.ak1.paper.domain.model.NoteBlock
+import io.ak1.paper.domain.model.NoteWithDoodleAndImage
+import io.ak1.paper.domain.model.getUriList
+import io.ak1.paper.domain.repository.BlocksRepository
+import io.ak1.paper.domain.repository.DoodlesRepository
+import io.ak1.paper.domain.repository.ImageRepository
+import io.ak1.paper.domain.repository.NotesRepository
+import io.ak1.paper.domain.repository.UndoableNoteDeletion
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import io.ak1.paper.domain.util.OrderKeys
+import io.ak1.paper.feature.note.AUTOSAVE_DEBOUNCE_MS
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * The Labs entry edits this fixed note; real notes plug in at integration.
+ * A valid UUID because server-side ids are UUID-typed — a non-UUID id would
+ * fail the whole sync batch (the suffix reads "bloc").
+ */
+const val BLOCK_LAB_NOTE_ID = "00000000-0000-4000-8000-00000000b10c"
+
+/** Resolved rendering info for a media block's [MediaBlock.mediaId]. */
+data class MediaRef(val uri: String, val isDoodle: Boolean)
+
+/**
+ * DB-backed owner of a [BlockEditorState]. Content loads once into the editor
+ * (the editor is the sole writer while open — remote changes landing mid-edit
+ * are not merged in, same policy as the legacy NoteScreen). Writes flow out as
+ * per-block diffs: structural changes persist immediately, typing after
+ * [AUTOSAVE_DEBOUNCE_MS].
+ *
+ * Media stays reactive even though text doesn't: doodles/images are created by
+ * their own screens (drawbox, capture), so the note's media lists are observed
+ * and any media row never seen as a block gets adopted as a new media block —
+ * which is also how media added by the legacy editor shows up here.
+ */
+class BlockEditorViewModel(
+    val noteId: String,
+    private val seedSampleIfEmpty: Boolean,
+    private val blocksRepository: BlocksRepository,
+    private val notesRepository: NotesRepository,
+    private val doodlesRepository: DoodlesRepository,
+    private val imageRepository: ImageRepository,
+    private val undoableDeletion: UndoableNoteDeletion,
+) : ViewModel() {
+
+    val editor = BlockEditorState()
+
+    private val _loading = MutableStateFlow(true)
+    val loading: StateFlow<Boolean> = _loading.asStateFlow()
+
+    /** mediaId → uri/kind for rendering image and doodle blocks. */
+    private val _media = MutableStateFlow<Map<String, MediaRef>>(emptyMap())
+    val media: StateFlow<Map<String, MediaRef>> = _media.asStateFlow()
+
+    private var noteSnapshot: NoteWithDoodleAndImage? = null
+
+    /** Last persisted content per blockId — the diff baseline. */
+    private var lastSaved = mapOf<String, NoteBlock>()
+
+    /** Last description written back to the note row (legacy compatibility). */
+    private var lastDerived: String? = null
+
+    /** Set once the note is deleted/discarded — no further persists may run. */
+    private var noteDeleted = false
+
+    // Persistence outlives the ViewModel just long enough to flush the final
+    // diff when the screen closes (each repository op is NonCancellable, but
+    // the diff itself must also run whole). Main-dispatched because mapping
+    // reads RichTextState.
+    private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val persistMutex = Mutex()
+    private var typingJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            blocksRepository.ensureBlocks(noteId)
+            lastDerived = notesRepository.getNote(noteId)?.note?.description
+            val stored = blocksRepository.getBlocks(noteId)
+            lastSaved = stored.associateBy { it.blockId }
+            editor.blocks.addAll(stored.map { it.toProto() })
+            if (editor.blocks.isEmpty()) {
+                if (seedSampleIfEmpty) editor.blocks.addAll(sampleBlocks()) else editor.blocks.add(TextBlock())
+                persistSoon()
+            }
+            editor.onStructuralChange = { persistSoon() }
+            editor.onTextChanged = { scheduleTypingSave() }
+            _loading.value = false
+
+            // A brand-new note opens ready to type (parity with the legacy editor).
+            (editor.blocks.singleOrNull() as? TextBlock)
+                ?.takeIf { it.state.annotatedString.text.isEmpty() }
+                ?.let { editor.focusRequest = FocusRequest(it.id, 0) }
+
+            notesRepository.getNoteByFlow(noteId).collect { note ->
+                noteSnapshot = note
+                _media.value = buildMap {
+                    note?.doodleList?.forEach { put(it.doodleId, MediaRef(it.uri, isDoodle = true)) }
+                    note?.imageList?.forEach { put(it.imageId, MediaRef(it.uri, isDoodle = false)) }
+                }
+                adoptUnlinkedMedia(note)
+            }
+        }
+    }
+
+    /** Index into the note's media pager for the existing PreviewScreen. */
+    fun previewIndexOf(mediaId: String): Int =
+        noteSnapshot?.getUriList()?.indexOfFirst { it.id == mediaId } ?: -1
+
+    private suspend fun adoptUnlinkedMedia(note: NoteWithDoodleAndImage?) {
+        if (note == null) return
+        val known = blocksRepository.getAllBlocksIncludingDeleted(noteId).mapNotNull { it.mediaId }.toSet() +
+            editor.blocks.filterIsInstance<MediaBlock>().mapNotNull { it.mediaId }
+        val adopted = unlinkedMediaBlocks(note, known)
+        if (adopted.isEmpty()) return
+        editor.blocks.addAll(adopted)
+        persistSoon()
+    }
+
+    private fun scheduleTypingSave() {
+        typingJob?.cancel()
+        typingJob = viewModelScope.launch {
+            delay(AUTOSAVE_DEBOUNCE_MS)
+            persist()
+        }
+    }
+
+    private fun persistSoon() {
+        persistScope.launch { persist() }
+    }
+
+    /**
+     * Exit path: persist everything, or silently discard a note that ended up
+     * empty (no media, all text blank) — same policy as the legacy editor.
+     */
+    fun flush() {
+        typingJob?.cancel()
+        val discard = !loading.value && editorIsEmpty()
+        persistScope.launch {
+            if (discard) discardNote() else persist()
+        }
+    }
+
+    private fun editorIsEmpty(): Boolean = editor.blocks.none { block ->
+        when (block) {
+            is TextBlock -> block.state.annotatedString.text.isNotBlank()
+            is MediaBlock -> true
+            is DividerBlock -> false
+        }
+    }
+
+    private suspend fun discardNote() = persistMutex.withLock {
+        if (noteDeleted) return@withLock
+        noteDeleted = true
+        // cascades media and blocks; a note row that never existed is a no-op
+        notesRepository.delete(noteId)
+    }
+
+    /** User-initiated delete — undoable via the home screen snackbar. */
+    fun deleteNote(onDone: () -> Unit) {
+        typingJob?.cancel()
+        persistScope.launch {
+            persistMutex.withLock { noteDeleted = true }
+            val note = noteSnapshot ?: notesRepository.getNote(noteId)
+            if (note != null) {
+                undoableDeletion.delete(note)
+            } else {
+                blocksRepository.deleteAllForNote(noteId)
+            }
+            onDone()
+        }
+    }
+
+    private suspend fun persist() = persistMutex.withLock {
+        if (noteDeleted) return@withLock
+        val current = editor.blocks.toList()
+        normalizeOrderKeys(current)
+        val domain = current.map { it.toDomain(noteId, lastSaved[it.id]?.createdOn) }
+        val currentIds = domain.mapTo(mutableSetOf()) { it.blockId }
+
+        val changed = domain.filter { block -> lastSaved[block.blockId]?.sameContent(block) != true }
+        val removed = lastSaved.keys - currentIds
+
+        if (changed.isNotEmpty()) blocksRepository.saveAll(changed)
+        removed.forEach { id ->
+            val old = lastSaved[id]
+            blocksRepository.delete(id)
+            // a removed media block takes its media row with it
+            when (old?.type) {
+                BlockType.DOODLE -> old.mediaId?.let { doodlesRepository.deleteDoodleById(it) }
+                BlockType.IMAGE -> old.mediaId?.let { imageRepository.deleteImageById(it) }
+                else -> {}
+            }
+        }
+
+        lastSaved = domain.associateBy { it.blockId }
+        writeBackDescription(current)
+    }
+
+    /**
+     * Blocks are the source of truth; the note row's `description` is written
+     * back as a derived artifact so home previews, search, and devices still
+     * on the legacy editor keep working (and keep syncing) unchanged.
+     */
+    private suspend fun writeBackDescription(blocks: List<ProtoBlock>) {
+        val derived = derivedDescription(blocks)
+        if (derived == lastDerived) return
+        if (derived.isBlank() && noteSnapshot == null) return // nothing worth a note row yet
+        val existing = noteSnapshot?.note
+        notesRepository.create(
+            Note(
+                noteId = noteId,
+                folderId = existing?.folderId ?: DEFAULT_FOLDER_ID,
+                description = derived,
+                createdOn = existing?.createdOn ?: Clock.System.now().toEpochMilliseconds(),
+                updatedOn = Clock.System.now().toEpochMilliseconds(),
+            ),
+        )
+        lastDerived = derived
+    }
+
+    override fun onCleared() {
+        typingJob?.cancel()
+        persistScope.launch { persist() }.invokeOnCompletion { persistScope.cancel() }
+    }
+}
+
+/** Markdown-ish flattening of text blocks for the legacy description field. */
+internal fun derivedDescription(blocks: List<ProtoBlock>): String =
+    blocks.filterIsInstance<TextBlock>().mapNotNull { block ->
+        val md = block.state.toMarkdown().trim()
+        if (md.isEmpty()) return@mapNotNull null
+        val indent = "  ".repeat(block.indent)
+        when (block.kind) {
+            TextBlockKind.HEADING1 -> "# $md"
+            TextBlockKind.HEADING2 -> "## $md"
+            TextBlockKind.QUOTE -> "> $md"
+            TextBlockKind.CODE -> "```\n$md\n```"
+            TextBlockKind.TODO -> "$indent${if (block.checked) "[x]" else "[ ]"} $md"
+            TextBlockKind.BULLET -> "$indent- $md"
+            TextBlockKind.NUMBERED -> "${indent}1. $md"
+            TextBlockKind.PARAGRAPH -> md
+        }
+    }.joinToString("\n")
+
+/**
+ * Media rows of the note that no block (live or tombstoned) has ever
+ * referenced — returned as fresh media blocks ready to append.
+ */
+internal fun unlinkedMediaBlocks(
+    note: NoteWithDoodleAndImage,
+    knownMediaIds: Set<String>,
+): List<ProtoBlock> {
+    val blocks = mutableListOf<ProtoBlock>()
+    note.doodleList.filter { it.doodleId !in knownMediaIds }.forEach { doodle ->
+        blocks += DoodleBlock().also { it.mediaId = doodle.doodleId }
+    }
+    note.imageList.filter { it.imageId !in knownMediaIds }.forEach { image ->
+        blocks += ImageBlock().also { it.mediaId = image.imageId }
+    }
+    return blocks
+}
+
+/**
+ * Ensure every block's orderKey is non-empty and strictly increasing, touching
+ * as few blocks as possible: a key is kept when it continues the increasing
+ * run; new/invalidated keys are generated between the previous accepted key
+ * and the next still-valid one. (A block dragged toward the front keeps its
+ * large key and forces regeneration of the keys after it — rare enough that
+ * the extra row writes don't warrant a smarter algorithm.)
+ */
+internal fun normalizeOrderKeys(blocks: List<ProtoBlock>) {
+    var prev: String? = null
+    blocks.forEachIndexed { index, block ->
+        val lower = prev
+        // isUsable: keys come back over sync, so they are untrusted input —
+        // malformed ones are regenerated rather than crashing between().
+        val key = block.orderKey
+        if (OrderKeys.isUsable(key) && (lower == null || key > lower)) {
+            prev = key
+            return@forEachIndexed
+        }
+        // upper bound: the next key that would itself be accepted
+        val next = blocks.subList(index + 1, blocks.size)
+            .firstOrNull { OrderKeys.isUsable(it.orderKey) && (lower == null || it.orderKey > lower) }
+            ?.orderKey
+        block.orderKey = OrderKeys.between(lower, next)
+        prev = block.orderKey
+    }
+}

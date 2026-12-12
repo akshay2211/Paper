@@ -19,3 +19,7 @@ data object SearchRoute
 
 @Serializable
 data object SettingsRoute
+
+// Lab prototype (block-based editor); entry lives behind Settings → Labs.
+@Serializable
+data object BlockEditorLabRoute
