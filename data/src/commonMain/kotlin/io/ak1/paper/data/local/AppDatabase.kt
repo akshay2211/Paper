@@ -17,7 +17,7 @@ import io.ak1.paper.data.entity.NoteEntity
 internal const val DATABASE_NAME = "database-paper"
 
 @Database(
-    version = 8,
+    version = 9,
     entities = [NoteEntity::class, DoodleEntity::class, ImageEntity::class, FolderEntity::class, BlockEntity::class],
     autoMigrations = [
         AutoMigration(from = 3, to = 4, spec = AppDatabase.MIGRATION_3_4::class),
@@ -31,6 +31,8 @@ internal const val DATABASE_NAME = "database-paper"
         // read of each note, which also covers notes that arrive over sync
         // from devices still writing only `description`.
         AutoMigration(from = 7, to = 8),
+        // v9: image blob-transfer flag — pure addition with default.
+        AutoMigration(from = 8, to = 9),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)

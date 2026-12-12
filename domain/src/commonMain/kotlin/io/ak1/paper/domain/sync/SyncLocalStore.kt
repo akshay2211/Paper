@@ -82,4 +82,26 @@ interface SyncLocalStore {
     suspend fun applyRemoteDoodle(row: SyncDoodle)
     suspend fun applyRemoteImage(row: SyncImage)
     suspend fun applyRemoteBlock(row: SyncBlock)
+
+    // ---- image blobs ----
+    // Rows carry metadata only; the bytes transfer separately. The store
+    // tracks blob state per image (local-only, never on the wire).
+
+    /** Images whose local bytes the server doesn't have yet (server-acked rows only). */
+    suspend fun imagesNeedingBlobUpload(): List<String>
+
+    /** Images whose row arrived over sync but whose bytes this device lacks. */
+    suspend fun imagesNeedingBlobDownload(): List<String>
+
+    /** Bytes of the local file behind [imageId], or null when unreadable. */
+    suspend fun imageBlob(imageId: String): ByteArray?
+
+    /** Server confirmed it has this image's bytes. */
+    suspend fun markImageBlobSynced(imageId: String)
+
+    /**
+     * Store downloaded bytes as this device's file for [imageId] and point
+     * the row's (local-only) uri at it — without dirtying the row.
+     */
+    suspend fun storeImageBlob(imageId: String, bytes: ByteArray)
 }

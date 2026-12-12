@@ -109,4 +109,22 @@ interface SyncDao {
 
     @Query("SELECT uri FROM image_table WHERE imageId = :id")
     suspend fun imageUri(id: String): String?
+
+    // ---- image blob queue (v9). blobSynced is local-only state ----
+
+    @Query("SELECT imageId FROM image_table WHERE deleted = 0 AND blobSynced = 0 AND uri != '' AND syncedRevision > 0")
+    suspend fun imagesNeedingBlobUpload(): List<String>
+
+    @Query("SELECT imageId FROM image_table WHERE deleted = 0 AND uri = ''")
+    suspend fun imagesNeedingBlobDownload(): List<String>
+
+    @Query("UPDATE image_table SET blobSynced = 1 WHERE imageId = :id")
+    suspend fun markImageBlobSynced(id: String)
+
+    @Query("SELECT blobSynced FROM image_table WHERE imageId = :id")
+    suspend fun imageBlobSynced(id: String): Boolean?
+
+    // uri/blobSynced are local-only: no pendingSync, no updatedOn bump.
+    @Query("UPDATE image_table SET uri = :uri, blobSynced = 1 WHERE imageId = :id")
+    suspend fun setImageUriQuietly(id: String, uri: String)
 }

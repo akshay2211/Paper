@@ -2,7 +2,9 @@ package io.ak1.paper.data
 
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import io.ak1.paper.data.entity.ImageEntity
 import io.ak1.paper.data.local.AppDatabase
+import io.ak1.paper.data.media.MediaFileStore
 import io.ak1.paper.data.repository.NotesRepositoryImpl
 import io.ak1.paper.data.repository.SyncLocalStoreImpl
 import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
@@ -18,6 +20,19 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+
+/** In-memory media files keyed by the uri this fake hands out. */
+internal class FakeMediaFiles : MediaFileStore {
+    val files = mutableMapOf<String, ByteArray>()
+
+    override suspend fun read(uri: String): ByteArray? = files[uri]
+
+    override suspend fun write(mediaId: String, bytes: ByteArray): String {
+        val uri = "fake://$mediaId"
+        files[uri] = bytes
+        return uri
+    }
+}
 
 /** Pins the SyncLocalStore invariants the sync engine relies on. */
 class SyncLocalStoreTest {
@@ -37,7 +52,7 @@ class SyncLocalStoreTest {
         db.close()
     }
 
-    private fun store() = SyncLocalStoreImpl(db.syncDao())
+    private fun store() = SyncLocalStoreImpl(db.syncDao(), FakeMediaFiles())
     private fun notesRepo() = NotesRepositoryImpl(db.noteDao(), db.doodleDao(), db.imageDao(), db.blockDao())
 
     private fun note(id: String, text: String = "body", updatedOn: Long = 100) =
@@ -130,5 +145,70 @@ class SyncLocalStoreTest {
 
         assertNull(notesRepo().getNote("n1"))
         assertTrue(store().dirtyNotes().isEmpty())
+    }
+
+    // ---- image blob queue (schema v9) ----
+
+    private suspend fun seedImage(id: String, uri: String): ImageEntity {
+        val image = ImageEntity(attachedNoteId = "n1", imageDesc = null, uri = uri)
+            .also { it.imageId = id }
+        db.imageDao().insert(image)
+        return image
+    }
+
+    @Test
+    fun blobUploadsOnlyAfterRowIsServerAcked() = runTest {
+        val media = FakeMediaFiles()
+        val store = SyncLocalStoreImpl(db.syncDao(), media)
+        val image = seedImage("i1", uri = "fake://i1")
+        media.files["fake://i1"] = byteArrayOf(5)
+
+        // row not acked yet: bytes would orphan on the server
+        assertEquals(emptyList(), store.imagesNeedingBlobUpload())
+
+        db.syncDao().markImageSynced("i1", image.updatedOn, revision = 3)
+        assertEquals(listOf("i1"), store.imagesNeedingBlobUpload())
+        assertTrue(store.imageBlob("i1").contentEquals(byteArrayOf(5)))
+
+        store.markImageBlobSynced("i1")
+        assertEquals(emptyList(), store.imagesNeedingBlobUpload())
+    }
+
+    @Test
+    fun remoteImageWithoutBytesQueuesDownloadAndStoreDoesNotDirtyRow() = runTest {
+        val media = FakeMediaFiles()
+        val store = SyncLocalStoreImpl(db.syncDao(), media)
+        store.applyRemoteImage(
+            io.ak1.paper.domain.sync.SyncImage("i2", "n1", null, 1, 50, deleted = false, revision = 7),
+        )
+
+        assertEquals(listOf("i2"), store.imagesNeedingBlobDownload())
+
+        store.storeImageBlob("i2", byteArrayOf(1, 2))
+
+        assertEquals(emptyList(), store.imagesNeedingBlobDownload())
+        val row = db.imageDao().getImageById("i2")
+        assertEquals("fake://i2", row?.uri)
+        assertEquals(true, row?.blobSynced)
+        assertEquals(false, row?.pendingSync, "blob download must not dirty the row")
+        assertTrue(store.dirtyImages().isEmpty())
+    }
+
+    @Test
+    fun remoteRowUpdateKeepsLocalBlobState() = runTest {
+        val media = FakeMediaFiles()
+        val store = SyncLocalStoreImpl(db.syncDao(), media)
+        val image = seedImage("i3", uri = "fake://i3")
+        db.syncDao().markImageSynced("i3", image.updatedOn, revision = 1)
+        store.markImageBlobSynced("i3")
+
+        // a newer remote row (e.g. imageDesc edit elsewhere) must not reset blob state
+        store.applyRemoteImage(
+            io.ak1.paper.domain.sync.SyncImage("i3", "n1", "desc", 1, 999, deleted = false, revision = 9),
+        )
+
+        val row = db.imageDao().getImageById("i3")
+        assertEquals("fake://i3", row?.uri)
+        assertEquals(true, row?.blobSynced, "REPLACE must not re-queue an upload")
     }
 }

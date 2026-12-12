@@ -63,6 +63,12 @@ data class ImageEntity(
 ) : ParentEntity() {
     @PrimaryKey
     var imageId: String = newId()
+
+    // Schema v9: blob transfer state, separate from row sync. 0 = this
+    // device has bytes the server may not have (or none at all); 1 = bytes
+    // and server agree. Local-only, never on the wire.
+    @ColumnInfo(defaultValue = "0")
+    var blobSynced: Boolean = false
 }
 
 /**

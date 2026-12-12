@@ -3,6 +3,8 @@
 package io.ak1.paper.data.di
 
 import io.ak1.paper.data.local.buildAppDatabase
+import io.ak1.paper.data.media.IosMediaFileStore
+import io.ak1.paper.data.media.MediaFileStore
 import kotlinx.cinterop.ExperimentalForeignApi
 import io.ak1.paper.data.preferences.PREFERENCES_FILE
 import io.ak1.paper.data.preferences.createPreferencesDataStore
@@ -14,6 +16,7 @@ import platform.Foundation.NSUserDomainMask
 
 actual val platformDataModule: Module = module {
     single { buildAppDatabase() }
+    single<MediaFileStore> { IosMediaFileStore() }
     single {
         createPreferencesDataStore {
             val documentDirectory = NSFileManager.defaultManager.URLForDirectory(

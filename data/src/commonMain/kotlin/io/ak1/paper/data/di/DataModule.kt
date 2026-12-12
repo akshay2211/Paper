@@ -35,7 +35,7 @@ val dataModule = module {
     single { get<AppDatabase>().syncDao() }
 
     // Consumed by an optional sync backend (local modules); harmless otherwise.
-    single<SyncLocalStore> { SyncLocalStoreImpl(get()) }
+    single<SyncLocalStore> { SyncLocalStoreImpl(get(), get()) }
 
     single<PreferencesRepository> { PreferencesRepositoryImpl(get()) }
     single<DoodlesRepository> { DoodlesRepositoryImpl(get()) }

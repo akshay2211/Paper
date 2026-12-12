@@ -5,6 +5,7 @@ import io.ak1.paper.data.entity.DoodleEntity
 import io.ak1.paper.data.entity.ImageEntity
 import io.ak1.paper.data.entity.NoteEntity
 import io.ak1.paper.data.local.SyncDao
+import io.ak1.paper.data.media.MediaFileStore
 import io.ak1.paper.domain.sync.SyncBlock
 import io.ak1.paper.domain.sync.SyncDoodle
 import io.ak1.paper.domain.sync.SyncImage
@@ -15,7 +16,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
-class SyncLocalStoreImpl(private val syncDao: SyncDao) : SyncLocalStore {
+class SyncLocalStoreImpl(
+    private val syncDao: SyncDao,
+    private val mediaFiles: MediaFileStore,
+) : SyncLocalStore {
 
     override val dirtyWork: Flow<Long> = syncDao.dirtyCount().distinctUntilChanged()
 
@@ -140,6 +144,27 @@ class SyncLocalStoreImpl(private val syncDao: SyncDao) : SyncLocalStore {
         }
     }
 
+    // ---- image blobs ----
+
+    override suspend fun imagesNeedingBlobUpload(): List<String> =
+        syncDao.imagesNeedingBlobUpload()
+
+    override suspend fun imagesNeedingBlobDownload(): List<String> =
+        syncDao.imagesNeedingBlobDownload()
+
+    override suspend fun imageBlob(imageId: String): ByteArray? =
+        syncDao.imageUri(imageId)?.takeIf { it.isNotEmpty() }?.let { mediaFiles.read(it) }
+
+    override suspend fun markImageBlobSynced(imageId: String) = withContext(NonCancellable) {
+        syncDao.markImageBlobSynced(imageId)
+    }
+
+    override suspend fun storeImageBlob(imageId: String, bytes: ByteArray) =
+        withContext(NonCancellable) {
+            val uri = mediaFiles.write(imageId, bytes)
+            syncDao.setImageUriQuietly(imageId, uri)
+        }
+
     override suspend fun applyRemoteImage(row: SyncImage) = withContext(NonCancellable) {
         val dirtyLocal = syncDao.dirtyImageUpdatedOn(row.imageId)
         if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
@@ -147,6 +172,9 @@ class SyncLocalStoreImpl(private val syncDao: SyncDao) : SyncLocalStore {
             syncDao.hardDeleteImage(row.imageId)
         } else {
             val localUri = syncDao.imageUri(row.imageId).orEmpty()
+            // blobSynced is local-only like uri: REPLACE must not reset it,
+            // or every row update would trigger a pointless blob re-upload.
+            val blobSynced = syncDao.imageBlobSynced(row.imageId) ?: false
             syncDao.upsertImage(
                 ImageEntity(
                     attachedNoteId = row.attachedNoteId,
@@ -159,6 +187,7 @@ class SyncLocalStoreImpl(private val syncDao: SyncDao) : SyncLocalStore {
                     it.deleted = false
                     it.pendingSync = false
                     it.syncedRevision = row.revision
+                    it.blobSynced = blobSynced
                 },
             )
         }
