@@ -22,7 +22,7 @@ class SearchFlowTest : PaperUiTest() {
         waitForText("apple pie recipe")
 
         openSearch()
-        composeRule.onNode(hasSetTextAction()).performTextInput("apple")
+        composeRule.onNode(hasSetTextAction(), useUnmergedTree = true).performTextInput("apple")
         advanceClock(400)
 
         waitForText("apple pie recipe")
@@ -36,7 +36,7 @@ class SearchFlowTest : PaperUiTest() {
         waitForText("apple pie recipe")
 
         openSearch()
-        composeRule.onNode(hasSetTextAction()).performTextInput("banana")
+        composeRule.onNode(hasSetTextAction(), useUnmergedTree = true).performTextInput("banana")
         advanceClock(400)
         waitForTextGone("apple pie recipe")
 
@@ -51,7 +51,7 @@ class SearchFlowTest : PaperUiTest() {
         waitForText("meeting notes")
 
         openSearch()
-        composeRule.onNode(hasSetTextAction()).performTextInput("monday")
+        composeRule.onNode(hasSetTextAction(), useUnmergedTree = true).performTextInput("monday")
         advanceClock(400)
         waitForText("meeting notes")
 

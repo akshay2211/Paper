@@ -45,7 +45,8 @@ class AppScreenshotTest : PaperUiTest() {
     fun noteEditor() {
         composeRule.onNodeWithContentDescription("New note").performClick()
         waitForContentDescription("Save note")
-        composeRule.onNode(hasSetTextAction()).performTextInput("A note being written")
+        waitForEditorField()
+        composeRule.onNode(hasSetTextAction(), useUnmergedTree = true).performTextInput("A note being written")
         waitForText("A note being written")
         capture("note_editor")
     }
@@ -56,7 +57,7 @@ class AppScreenshotTest : PaperUiTest() {
         waitForText("apple pie recipe")
         composeRule.onNodeWithContentDescription("Search").performClick()
         waitForContentDescription("Back")
-        composeRule.onNode(hasSetTextAction()).performTextInput("apple")
+        composeRule.onNode(hasSetTextAction(), useUnmergedTree = true).performTextInput("apple")
         advanceClock(400)
         waitForText("apple pie recipe")
         capture("search_results")

@@ -2,6 +2,7 @@ package io.ak1.paper
 
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.rules.ActivityScenarioRule
@@ -90,6 +91,14 @@ abstract class PaperUiTest {
     protected fun waitForTextGone(text: String, timeoutMillis: Long = 5_000) {
         composeRule.waitUntil(timeoutMillis) {
             composeRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    /** The block editor's body loads asynchronously; wait for the text field. */
+    protected fun waitForEditorField(timeoutMillis: Long = 5_000) {
+        composeRule.waitUntil(timeoutMillis) {
+            composeRule.onAllNodes(hasSetTextAction(), useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
         }
     }
 

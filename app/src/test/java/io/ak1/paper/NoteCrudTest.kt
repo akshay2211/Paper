@@ -21,13 +21,14 @@ import org.koin.core.context.GlobalContext
 class NoteCrudTest : PaperUiTest() {
 
     private fun typeInEditor(text: String) {
-        composeRule.onNode(hasSetTextAction()).performTextInput(text)
+        composeRule.onNode(hasSetTextAction(), useUnmergedTree = true).performTextInput(text)
     }
 
     @Test
     fun createNoteFromFab() {
         composeRule.onNodeWithContentDescription("New note").performClick()
         waitForContentDescription("Save note")
+        waitForEditorField()
 
         typeInEditor("Hello from the test")
         composeRule.onNodeWithContentDescription("Save note").performClick()
@@ -40,6 +41,7 @@ class NoteCrudTest : PaperUiTest() {
     fun autosavePersistsWhileStillTyping() {
         composeRule.onNodeWithContentDescription("New note").performClick()
         waitForContentDescription("Save note")
+        waitForEditorField()
 
         typeInEditor("autosaved content")
         // LaunchedEffect delays run on the compose test rule's virtual clock
@@ -78,6 +80,7 @@ class NoteCrudTest : PaperUiTest() {
 
         composeRule.onNodeWithText("original content", substring = true).performClick()
         waitForContentDescription("Save note")
+        waitForEditorField()
         typeInEditor("EDITED ")
         composeRule.onNodeWithContentDescription("Save note").performClick()
 
