@@ -116,6 +116,15 @@ compose.desktop {
     application {
         mainClass = "io.ak1.paper.MainKt"
 
+        // drawbox/rang-vikalp ship Java 21 bytecode, so the desktop app must
+        // RUN on Java 21 even though we compile to 17-compatible bytecode
+        // (same reason the test JVMs are pinned to 21). Without this, loading
+        // a DrawBox class at runtime throws UnsupportedClassVersionError on a
+        // Java 17 launcher.
+        javaHome = project.extensions.getByType<JavaToolchainService>()
+            .launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+            .get().metadata.installationPath.asFile.absolutePath
+
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "Paper"
