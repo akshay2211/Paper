@@ -4,6 +4,9 @@ import io.ak1.paper.domain.model.Note
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
 import io.ak1.paper.domain.repository.NotesRepository
 import io.ak1.paper.domain.repository.UndoableNoteDeletion
+import io.ak1.paper.domain.sync.SyncAccount
+import io.ak1.paper.domain.sync.SyncBackend
+import io.ak1.paper.domain.sync.SyncStatusSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,4 +58,14 @@ class FakeUndoableNoteDeletion(
     override fun clear() {
         _pending.value = null
     }
+}
+
+class FakeSyncBackend : SyncBackend {
+    val accountFlow = MutableStateFlow<SyncAccount?>(null)
+    override val account: StateFlow<SyncAccount?> = accountFlow.asStateFlow()
+}
+
+class FakeSyncStatusSource : SyncStatusSource {
+    val pending = MutableStateFlow<Set<String>>(emptySet())
+    override val pendingNoteIds: Flow<Set<String>> = pending
 }

@@ -15,6 +15,7 @@ import io.ak1.paper.domain.repository.NotesRepository
 import io.ak1.paper.domain.repository.PreferencesRepository
 import io.ak1.paper.domain.repository.UndoableNoteDeletion
 import io.ak1.paper.domain.sync.SyncLocalStore
+import io.ak1.paper.domain.sync.SyncStatusSource
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -35,7 +36,9 @@ val dataModule = module {
     single { get<AppDatabase>().syncDao() }
 
     // Consumed by an optional sync backend (local modules); harmless otherwise.
-    single<SyncLocalStore> { SyncLocalStoreImpl(get(), get()) }
+    single { SyncLocalStoreImpl(get(), get()) }
+    single<SyncLocalStore> { get<SyncLocalStoreImpl>() }
+    single<SyncStatusSource> { get<SyncLocalStoreImpl>() }
 
     single<PreferencesRepository> { PreferencesRepositoryImpl(get()) }
     single<DoodlesRepository> { DoodlesRepositoryImpl(get()) }

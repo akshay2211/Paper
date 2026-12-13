@@ -127,4 +127,18 @@ interface SyncDao {
     // uri/blobSynced are local-only: no pendingSync, no updatedOn bump.
     @Query("UPDATE image_table SET uri = :uri, blobSynced = 1 WHERE imageId = :id")
     suspend fun setImageUriQuietly(id: String, uri: String)
+
+    /**
+     * Notes with ANY unsynced local state: a dirty note row, dirty attached
+     * media/blocks, or image bytes still waiting for upload. Everything else
+     * is fully on the server.
+     */
+    @Query(
+        "SELECT noteId FROM notes_table WHERE pendingSync = 1 " +
+            "UNION SELECT attachedNoteId FROM doodle_table WHERE pendingSync = 1 " +
+            "UNION SELECT attachedNoteId FROM image_table WHERE pendingSync = 1 " +
+            "OR (deleted = 0 AND blobSynced = 0 AND uri != '') " +
+            "UNION SELECT attachedNoteId FROM block_table WHERE pendingSync = 1",
+    )
+    fun pendingNoteIds(): Flow<List<String>>
 }

@@ -125,6 +125,7 @@ fun HomeScreen(
             scrollState = scrollState,
             padding = paddingValues,
             emptyHint = stringResource(Res.string.empty_notes_hint),
+            pendingSyncNoteIds = uiState.pendingSyncNoteIds,
             onDelete = { homeViewModel.onEvent(HomeEvent.DeleteNote(it)) },
             onClick = { onOpenNote(it.note.noteId) },
         )

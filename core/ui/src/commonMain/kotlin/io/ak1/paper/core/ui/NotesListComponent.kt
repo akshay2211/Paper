@@ -36,6 +36,8 @@ import io.ak1.paper.core.ui.generated.resources.Res
 import io.ak1.paper.core.ui.generated.resources.ic_not_found
 import io.ak1.paper.core.ui.generated.resources.ic_not_found_three
 import io.ak1.paper.core.ui.generated.resources.ic_not_found_tint
+import io.ak1.paper.core.ui.generated.resources.ic_check
+import io.ak1.paper.core.ui.generated.resources.ic_refresh
 import io.ak1.paper.core.ui.generated.resources.ic_trash
 import io.ak1.paper.core.ui.generated.resources.image_desc
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
@@ -51,16 +53,21 @@ fun NotesListComponent(
     scrollState: LazyListState = rememberLazyListState(),
     padding: PaddingValues,
     emptyHint: String? = null,
+    /** Notes awaiting sync; null = sync inactive, show no indicator at all. */
+    pendingSyncNoteIds: Set<String>? = null,
     onDelete: ((NoteWithDoodleAndImage) -> Unit)? = null,
     onClick: (NoteWithDoodleAndImage) -> Unit,
 ) {
     Column {
         LazyColumn(modifier = Modifier.padding(padding), state = scrollState) {
             items(notes, key = { it.note.noteId }) { element ->
+                val syncState = pendingSyncNoteIds?.let { pending ->
+                    if (element.note.noteId in pending) NoteSyncState.PENDING else NoteSyncState.SYNCED
+                }
                 if (onDelete == null) {
-                    NoteView(element) { onClick(it) }
+                    NoteView(element, syncState) { onClick(it) }
                 } else {
-                    SwipeToDeleteNote(element, onDelete) { onClick(it) }
+                    SwipeToDeleteNote(element, syncState, onDelete) { onClick(it) }
                 }
             }
         }
@@ -103,6 +110,7 @@ fun PlaceHolderBox(modifier: Modifier, colorFilter: ColorFilter) {
 @Composable
 private fun SwipeToDeleteNote(
     element: NoteWithDoodleAndImage,
+    syncState: NoteSyncState?,
     onDelete: (NoteWithDoodleAndImage) -> Unit,
     onClick: (NoteWithDoodleAndImage) -> Unit,
 ) {
@@ -138,13 +146,17 @@ private fun SwipeToDeleteNote(
             }
         },
     ) {
-        NoteView(element, onClick)
+        NoteView(element, syncState, onClick)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NoteView(element: NoteWithDoodleAndImage, callback: (NoteWithDoodleAndImage) -> Unit) {
+fun NoteView(
+    element: NoteWithDoodleAndImage,
+    syncState: NoteSyncState? = null,
+    callback: (NoteWithDoodleAndImage) -> Unit,
+) {
     val hasMedia = element.doodleList.isNotEmpty() || element.imageList.isNotEmpty()
     val hasDescription = element.note.description.trim().isNotBlank()
     Card(
@@ -167,15 +179,45 @@ fun NoteView(element: NoteWithDoodleAndImage, callback: (NoteWithDoodleAndImage)
                         overflow = TextOverflow.Ellipsis,
                     )
                     VerticalSpacer(7.dp)
-                    Text(
-                        text = element.note.updatedOn.timeAgo(),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        style = MaterialTheme.typography.labelSmall,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = element.note.updatedOn.timeAgo(),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                        SyncStateDot(syncState)
+                    }
+                }
+            } else if (hasMedia && syncState != null) {
+                // media-only card: anchor the indicator under the grid
+                Row(modifier = Modifier.padding(14.dp, 8.dp)) {
+                    SyncStateDot(syncState, padStart = false)
                 }
             }
         }
     }
+}
+
+/**
+ * Minimal per-note sync state: a small check once everything reached the
+ * server, a hollow dot while anything (text, media rows, image bytes) is
+ * still local-only. Rendered only when sync is active.
+ */
+enum class NoteSyncState { SYNCED, PENDING }
+
+@Composable
+private fun SyncStateDot(state: NoteSyncState?, padStart: Boolean = true) {
+    if (state == null) return
+    Icon(
+        painter = painterResource(
+            if (state == NoteSyncState.SYNCED) Res.drawable.ic_check else Res.drawable.ic_refresh,
+        ),
+        contentDescription = if (state == NoteSyncState.SYNCED) "Synced" else "Waiting to sync",
+        tint = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier
+            .padding(start = if (padStart) 6.dp else 0.dp)
+            .height(12.dp),
+    )
 }
 
 @Composable

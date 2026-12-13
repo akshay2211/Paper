@@ -11,17 +11,22 @@ import io.ak1.paper.domain.sync.SyncDoodle
 import io.ak1.paper.domain.sync.SyncImage
 import io.ak1.paper.domain.sync.SyncLocalStore
 import io.ak1.paper.domain.sync.SyncNote
+import io.ak1.paper.domain.sync.SyncStatusSource
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 class SyncLocalStoreImpl(
     private val syncDao: SyncDao,
     private val mediaFiles: MediaFileStore,
-) : SyncLocalStore {
+) : SyncLocalStore, SyncStatusSource {
 
     override val dirtyWork: Flow<Long> = syncDao.dirtyCount().distinctUntilChanged()
+
+    override val pendingNoteIds: Flow<Set<String>> =
+        syncDao.pendingNoteIds().map { it.toSet() }.distinctUntilChanged()
 
     override suspend fun dirtyNotes(): List<SyncNote> =
         syncDao.dirtyNotes().map {

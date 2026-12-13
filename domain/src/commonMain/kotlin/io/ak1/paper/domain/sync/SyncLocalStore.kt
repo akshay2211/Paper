@@ -64,6 +64,15 @@ data class SyncBlock(
  *    (pendingSync = false, syncedRevision = revision);
  *  - remote tombstones hard-delete locally.
  */
+/**
+ * Read-only sync visibility for the UI: which notes still carry unsynced
+ * local state (row, media, blocks, or image bytes awaiting upload). Split
+ * from [SyncLocalStore] so screens never see the engine-facing surface.
+ */
+interface SyncStatusSource {
+    val pendingNoteIds: Flow<Set<String>>
+}
+
 interface SyncLocalStore {
     /** Emits whenever the amount of unsynced local work changes. */
     val dirtyWork: Flow<Long>
