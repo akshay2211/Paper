@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.ak1.drawbox.DrawBox
 import io.ak1.drawbox.domain.model.DrawingSerializer
-import io.ak1.drawbox.domain.model.Event
 import io.ak1.drawbox.domain.model.PayLoad
 import io.ak1.drawbox.presentation.viewmodel.DrawBoxController
 import io.ak1.drawbox.presentation.viewmodel.rememberDrawBoxController
@@ -53,7 +52,6 @@ import io.ak1.paper.core.ui.generated.resources.ic_trash
 import io.ak1.paper.core.ui.generated.resources.ic_undo
 import io.ak1.paper.domain.model.Doodle
 import io.ak1.paper.feature.note.platform.PlatformBackHandler
-import io.ak1.paper.feature.note.platform.rememberDrawingImageSaver
 import io.ak1.paper.feature.note.platform.rememberShowMessage
 import io.ak1.rangvikalp.HexRow
 import io.ak1.rangvikalp.PresetSwatches
@@ -62,7 +60,6 @@ import io.ak1.rangvikalp.RangVikalpState
 import io.ak1.rangvikalp.colorArray
 import io.ak1.rangvikalp.defaultRangVikalpColors
 import io.ak1.rangvikalp.rememberRangVikalpState
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -76,7 +73,6 @@ fun DoodleScreen(noteId: String, doodleId: String, backPress: () -> Unit) {
     val defaultColor = MaterialTheme.colorScheme.surface
     val controller = rememberDrawBoxController()
     val (showDialog, setShowDialog) = remember { mutableStateOf(false) }
-    val saveImage = rememberDrawingImageSaver()
     val showMessage = rememberShowMessage()
 
     LaunchedEffect(uiState.doodle.doodleId) {
@@ -91,27 +87,19 @@ fun DoodleScreen(noteId: String, doodleId: String, backPress: () -> Unit) {
         }
     }
 
-    // Saving is event-driven in drawbox 2.x: saveBitmap() renders the canvas
-    // and comes back as PngSaved; rawText is serialized from the same state.
-    LaunchedEffect(controller) {
-        controller.events.collect { event ->
-            if (event is Event.PngSaved) {
-                val state = controller.state.value
-                val json = DrawingSerializer.serialize(PayLoad(state.bgColor, state.elements))
-                val uri = event.bitmap?.let { saveImage(it, uiState.doodle.doodleId) }
-                doodleViewModel.onEvent(
-                    DoodleEvent.Save(
-                        uiState.doodle.copy(rawText = json, uri = uri.orEmpty()),
-                    ),
-                )
-                backPress()
-            }
-        }
+    // Doodles are stored as vector strokes (rawText) and drawn live wherever
+    // they appear — no PNG. Persist the serialized drawing on exit; uri is
+    // cleared so any stale PNG reference is dropped.
+    fun persist(json: String) {
+        doodleViewModel.onEvent(
+            DoodleEvent.Save(uiState.doodle.copy(rawText = json, uri = "")),
+        )
     }
 
     DoodleScreenContent(
         doodle = uiState.doodle,
         controller = controller,
+        onPersist = ::persist,
         delete = { setShowDialog(true) },
         backPress = backPress,
     )
@@ -132,6 +120,7 @@ fun DoodleScreen(noteId: String, doodleId: String, backPress: () -> Unit) {
 private fun DoodleScreenContent(
     doodle: Doodle,
     controller: DrawBoxController,
+    onPersist: (json: String) -> Unit,
     delete: () -> Unit,
     backPress: () -> Unit,
 ) {
@@ -149,17 +138,10 @@ private fun DoodleScreenContent(
             backPress()
             return
         }
-        if (colorBarVisibility) {
-            // Let the color bar's exit animation finish before the canvas is
-            // rendered to a bitmap (parity with the 1.x behavior).
-            colorBarVisibility = false
-            coroutine.launch {
-                delay(500L)
-                controller.saveBitmap()
-            }
-        } else {
-            controller.saveBitmap()
-        }
+        colorBarVisibility = false
+        val json = DrawingSerializer.serialize(PayLoad(state.bgColor, state.elements))
+        onPersist(json)
+        backPress()
     }
 
     LaunchedEffect(controller) {

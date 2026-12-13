@@ -25,6 +25,7 @@ import io.ak1.paper.core.ui.generated.resources.ic_back
 import io.ak1.paper.core.ui.generated.resources.ic_edit
 import io.ak1.paper.core.ui.generated.resources.ic_trash
 import io.ak1.paper.core.ui.generated.resources.media_deleted
+import io.ak1.paper.feature.note.doodle.DoodleStrokesView
 import io.ak1.paper.feature.note.platform.rememberShowMessage
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -56,14 +57,21 @@ fun PreviewScreen(
             flingBehavior = rememberSnapFlingBehavior(lazyListState),
         ) {
             items(uiState.list) { item ->
-                Image(
-                    painter = rememberAsyncImagePainter(model = item.uri),
-                    contentScale = ContentScale.FillWidth,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillParentMaxWidth()
-                        .fillMaxSize(),
-                )
+                val pageModifier = Modifier
+                    .fillParentMaxWidth()
+                    .fillMaxSize()
+                val rawText = item.rawText
+                if (item.isDoodle && !rawText.isNullOrEmpty()) {
+                    // Doodles render from their strokes, not a PNG.
+                    DoodleStrokesView(rawText = rawText, modifier = pageModifier)
+                } else {
+                    Image(
+                        painter = rememberAsyncImagePainter(model = item.uri),
+                        contentScale = ContentScale.FillWidth,
+                        contentDescription = null,
+                        modifier = pageModifier,
+                    )
+                }
             }
         }
         val item = uiState.list.getOrNull(lazyListState.firstVisibleItemIndex)

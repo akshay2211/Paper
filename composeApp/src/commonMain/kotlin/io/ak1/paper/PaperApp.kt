@@ -7,6 +7,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import io.ak1.paper.core.ui.LocalDoodleRenderer
+import io.ak1.paper.feature.note.doodle.DoodleStrokesView
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.navigation.compose.NavHost
@@ -42,6 +45,9 @@ fun PaperApp() {
     val uriHandler = LocalUriHandler.current
     PaperTheme(isDark) {
         Surface(color = MaterialTheme.colorScheme.background) {
+          CompositionLocalProvider(
+              LocalDoodleRenderer provides { rawText, modifier -> DoodleStrokesView(rawText, modifier) },
+          ) {
             val scrollState = rememberLazyListState()
             val navController = rememberNavController()
             NavHost(
@@ -118,6 +124,7 @@ fun PaperApp() {
                     )
                 }
             }
+          }
         }
     }
 }

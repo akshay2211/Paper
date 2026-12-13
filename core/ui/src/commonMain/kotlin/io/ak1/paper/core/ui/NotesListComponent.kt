@@ -223,20 +223,28 @@ private fun SyncStateDot(state: NoteSyncState?, padStart: Boolean = true) {
 @Composable
 fun ImageGridView(element: NoteWithDoodleAndImage) {
     val defaultHeight = 120.dp
+    val doodleRenderer = LocalDoodleRenderer.current
     Box {
         val list = element.getUriList()
         Row {
             list.forEachIndexed { index, clickableUri ->
                 if (index == 3) return@forEachIndexed
-                Image(
-                    painter = rememberAsyncImagePainter(model = clickableUri.uri),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .height(defaultHeight)
-                        .fillMaxWidth()
-                        .weight(1f, true),
-                )
+                val tileModifier = Modifier
+                    .height(defaultHeight)
+                    .fillMaxWidth()
+                    .weight(1f, true)
+                val rawText = clickableUri.rawText
+                if (clickableUri.isDoodle && doodleRenderer != null && !rawText.isNullOrEmpty()) {
+                    // Doodles draw from their strokes, not a PNG.
+                    doodleRenderer(rawText, tileModifier)
+                } else {
+                    Image(
+                        painter = rememberAsyncImagePainter(model = clickableUri.uri),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = tileModifier,
+                    )
+                }
             }
         }
         if (element.note.description.trim().isEmpty()) {

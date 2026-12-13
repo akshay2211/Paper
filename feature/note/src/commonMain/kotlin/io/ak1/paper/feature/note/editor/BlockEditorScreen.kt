@@ -888,21 +888,16 @@ private fun DoodleBlockItem(
                 .border(if (block.selected) 2.dp else 1.dp, borderColor, RoundedCornerShape(12.dp))
                 .clickable(onClick = onOpen),
         ) {
-            when {
-                ref != null && ref.uri.isNotBlank() -> Image(
-                    painter = rememberAsyncImagePainter(model = ref.uri),
-                    contentDescription = "Doodle block",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().padding(6.dp),
-                )
-                // Synced from another device: strokes exist, PNG doesn't yet —
-                // render the strokes read-only instead of a placeholder.
-                !ref?.rawText.isNullOrBlank() -> InlineDoodlePreview(
+            // Doodles are vector: draw their strokes read-only (tap opens the
+            // editor). Placeholder only until the strokes have loaded.
+            if (!ref?.rawText.isNullOrBlank()) {
+                InlineDoodlePreview(
                     rawText = ref!!.rawText!!,
                     fallbackBgColor = MaterialTheme.colorScheme.surface,
                     onOpen = onOpen,
                 )
-                else -> SampleDoodleStrokes(stroke, accent)
+            } else {
+                SampleDoodleStrokes(stroke, accent)
             }
         }
     }

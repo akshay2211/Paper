@@ -54,11 +54,13 @@ data class ClickableUri(
     val uri: String,
     val updatedOn: Long,
     val isDoodle: Boolean,
+    /** Doodle stroke data — doodles render from this, not from a PNG uri. */
+    val rawText: String? = null,
 )
 
 fun NoteWithDoodleAndImage.getUriList(): MutableList<ClickableUri> {
     val list = doodleList
-        .map { ClickableUri(it.doodleId, it.uri, it.updatedOn, isDoodle = true) }
+        .map { ClickableUri(it.doodleId, it.uri, it.updatedOn, isDoodle = true, rawText = it.rawText) }
         .toMutableList()
     list += imageList.map { ClickableUri(it.imageId, it.uri, it.updatedOn, isDoodle = false) }
     list.sortByDescending { it.updatedOn }
