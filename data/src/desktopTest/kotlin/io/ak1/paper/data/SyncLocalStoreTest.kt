@@ -195,6 +195,45 @@ class SyncLocalStoreTest {
     }
 
     @Test
+    fun pendingNoteIdsCoverEveryKindOfLocalState() = runTest {
+        val store = SyncLocalStoreImpl(db.syncDao(), FakeMediaFiles())
+        val repo = notesRepo()
+
+        // n-note: dirty note row. n-block: clean note, dirty block.
+        // n-blob: clean rows but image bytes not uploaded. n-clean: all synced.
+        repo.create(note("n-note"))
+        repo.create(note("n-block"))
+        repo.create(note("n-blob"))
+        repo.create(note("n-clean"))
+        db.blockDao().insert(
+            io.ak1.paper.data.entity.BlockEntity(
+                attachedNoteId = "n-block", type = "paragraph", orderKey = "V", payload = "{}",
+            ),
+        )
+        val image = ImageEntity(attachedNoteId = "n-blob", imageDesc = null, uri = "fake://i9")
+            .also { it.imageId = "i9" }
+        db.imageDao().insert(image)
+
+        suspend fun ackNote(id: String) {
+            val updatedOn = db.syncDao().dirtyNotes().first { it.noteId == id }.updatedOn
+            db.syncDao().markNoteSynced(id, updatedOn, revision = 1)
+        }
+        ackNote("n-block")
+        ackNote("n-blob")
+        ackNote("n-clean")
+        db.syncDao().markImageSynced("i9", image.updatedOn, revision = 2)
+
+        // i9's bytes still haven't uploaded (blobSynced = 0) → n-blob pending
+        assertEquals(setOf("n-note", "n-block", "n-blob"), store.pendingNoteIds.first())
+
+        db.syncDao().markImageBlobSynced("i9")
+        val block = db.syncDao().dirtyBlocks().single()
+        db.syncDao().markBlockSynced(block.blockId, block.updatedOn, revision = 3)
+
+        assertEquals(setOf("n-note"), store.pendingNoteIds.first())
+    }
+
+    @Test
     fun remoteRowUpdateKeepsLocalBlobState() = runTest {
         val media = FakeMediaFiles()
         val store = SyncLocalStoreImpl(db.syncDao(), media)

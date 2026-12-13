@@ -40,6 +40,9 @@ abstract class PaperUiTest {
     protected val composeRule: AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity> =
         createAndroidComposeRule()
 
+    /** Extra Koin overrides a test class needs (e.g. a signed-in SyncBackend). */
+    protected open fun extraKoinModules(): List<org.koin.core.module.Module> = emptyList()
+
     // Koin is started by App.onCreate during Robolectric environment setup — before
     // rules run. Pin the injected random palette index so rendering is deterministic,
     // and stop Koin afterwards so the next test's App.onCreate can start it again.
@@ -47,6 +50,7 @@ abstract class PaperUiTest {
         object : Statement() {
             override fun evaluate() {
                 loadKoinModules(module { factory { 5 } })
+                loadKoinModules(extraKoinModules())
                 try {
                     base.evaluate()
                 } finally {
