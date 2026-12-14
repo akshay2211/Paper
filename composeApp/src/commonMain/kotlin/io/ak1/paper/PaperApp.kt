@@ -22,6 +22,7 @@ import io.ak1.paper.domain.repository.THEME_DARK
 import io.ak1.paper.domain.repository.THEME_LIGHT
 import io.ak1.paper.domain.repository.THEME_SYSTEM
 import io.ak1.paper.feature.home.HomeScreen
+import io.ak1.paper.feature.note.NoteScreen
 import io.ak1.paper.feature.note.doodle.DoodleScreen
 import io.ak1.paper.feature.note.editor.BLOCK_LAB_NOTE_ID
 import io.ak1.paper.feature.note.editor.BlockEditorScreen
@@ -66,19 +67,31 @@ fun PaperApp() {
                 }
                 composable<NoteRoute> { entry ->
                     val route = entry.toRoute<NoteRoute>()
-                    // Block-based editor is the note editor now; the legacy
-                    // NoteScreen remains in the codebase but unrouted.
-                    BlockEditorScreen(
-                        noteId = route.noteId,
-                        onOpenDoodle = { doodleId ->
-                            navController.navigate(DoodleRoute(route.noteId, doodleId.orEmpty()))
-                        },
-                        onOpenImage = { /* no capture seam on these platforms */ },
-                        onOpenPreview = { index ->
-                            navController.navigate(PreviewRoute(route.noteId, index))
-                        },
-                        backPress = { navController.navigateUp() },
-                    )
+                    val onOpenDoodle = { doodleId: String? ->
+                        navController.navigate(DoodleRoute(route.noteId, doodleId.orEmpty()))
+                    }
+                    val onOpenPreview = { index: Int ->
+                        navController.navigate(PreviewRoute(route.noteId, index))
+                    }
+                    // Block editor everywhere except web, which falls back to the
+                    // legacy single-body editor (the block editor freezes on JS).
+                    if (usesBlockEditor) {
+                        BlockEditorScreen(
+                            noteId = route.noteId,
+                            onOpenDoodle = onOpenDoodle,
+                            onOpenImage = { /* no capture seam on these platforms */ },
+                            onOpenPreview = onOpenPreview,
+                            backPress = { navController.navigateUp() },
+                        )
+                    } else {
+                        NoteScreen(
+                            noteId = route.noteId,
+                            onOpenDoodle = onOpenDoodle,
+                            onOpenImage = { /* no capture seam on these platforms */ },
+                            onOpenPreview = onOpenPreview,
+                            backPress = { navController.navigateUp() },
+                        )
+                    }
                 }
                 composable<DoodleRoute> { entry ->
                     val route = entry.toRoute<DoodleRoute>()
@@ -107,7 +120,13 @@ fun PaperApp() {
                 composable<SettingsRoute> {
                     SettingsScreen(
                         navigateUp = { navController.navigateUp() },
-                        openLab = { navController.navigate(BlockEditorLabRoute) },
+                        // The Labs block-editor playground is hidden where the
+                        // block editor isn't used (web).
+                        openLab = if (usesBlockEditor) {
+                            { navController.navigate(BlockEditorLabRoute) }
+                        } else {
+                            null
+                        },
                     ) { uriHandler.openUri(it) }
                 }
                 composable<BlockEditorLabRoute> {
