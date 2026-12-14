@@ -2,6 +2,8 @@ package io.ak1.paper.data
 
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import io.ak1.paper.data.entity.BlockEntity
+import io.ak1.paper.data.entity.DoodleEntity
 import io.ak1.paper.data.entity.ImageEntity
 import io.ak1.paper.data.local.AppDatabase
 import io.ak1.paper.data.media.MediaFileStore
@@ -9,6 +11,8 @@ import io.ak1.paper.data.repository.NotesRepositoryImpl
 import io.ak1.paper.data.repository.SyncLocalStoreImpl
 import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
 import io.ak1.paper.domain.model.Note
+import io.ak1.paper.domain.sync.SyncBlock
+import io.ak1.paper.domain.sync.SyncDoodle
 import io.ak1.paper.domain.sync.SyncNote
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -249,5 +253,49 @@ class SyncLocalStoreTest {
         val row = db.imageDao().getImageById("i3")
         assertEquals("fake://i3", row?.uri)
         assertEquals(true, row?.blobSynced, "REPLACE must not re-queue an upload")
+    }
+
+    // ---- delete-wins: a remote tombstone discards a newer local edit ----
+
+    @Test
+    fun remoteNoteTombstoneWinsOverLocalEditAndCascadesToChildren() = runTest {
+        val store = store()
+        // Local note + block + doodle, freshly edited (dirty, newer than the
+        // incoming delete) — the "device B edited after device A deleted" case.
+        notesRepo().create(note("n1", text = "edited on B", updatedOn = 5_000))
+        db.blockDao().insert(
+            BlockEntity(attachedNoteId = "n1", type = "paragraph", orderKey = "V", payload = "{}")
+                .also { it.blockId = "b1"; it.updatedOn = 5_000 },
+        )
+        db.doodleDao().insert(
+            DoodleEntity(attachedNoteId = "n1", rawText = "strokes", uri = "")
+                .also { it.doodleid = "d1"; it.updatedOn = 5_000 },
+        )
+
+        // Remote tombstone with an OLDER timestamp than the local edits.
+        store.applyRemoteNote(SyncNote("n1", DEFAULT_FOLDER_ID, "", 1, 100, deleted = true, revision = 9))
+
+        assertNull(notesRepo().getNote("n1"))
+        assertEquals(emptyList(), db.blockDao().getBlocksByNote("n1"))
+        assertNull(db.doodleDao().getDoodleById("d1"))
+        // nothing left dirty to re-push — the local edits are discarded
+        assertTrue(store.dirtyNotes().isEmpty())
+        assertTrue(store.dirtyBlocks().isEmpty())
+        assertTrue(store.dirtyDoodles().isEmpty())
+    }
+
+    @Test
+    fun remoteBlockTombstoneWinsOverNewerLocalBlockEdit() = runTest {
+        val store = store()
+        db.blockDao().insert(
+            BlockEntity(attachedNoteId = "n1", type = "paragraph", orderKey = "V", payload = "{}")
+                .also { it.blockId = "b1"; it.updatedOn = 9_999 },
+        )
+
+        // Older tombstone still wins — delete is authoritative regardless of LWW.
+        store.applyRemoteBlock(SyncBlock("b1", "n1", "paragraph", "V", "{}", 1, 100, deleted = true, revision = 3))
+
+        assertNull(db.blockDao().getBlockById("b1"))
+        assertTrue(store.dirtyBlocks().isEmpty())
     }
 }

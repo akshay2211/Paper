@@ -104,6 +104,17 @@ interface SyncDao {
     @Query("DELETE FROM block_table WHERE blockId = :id")
     suspend fun hardDeleteBlock(id: String)
 
+    // Delete-wins cascade: a remote note tombstone removes the note's children
+    // locally too (discards any in-flight local edits so they stop re-pushing).
+    @Query("DELETE FROM block_table WHERE attachedNoteId = :noteId")
+    suspend fun hardDeleteBlocksByNote(noteId: String)
+
+    @Query("DELETE FROM doodle_table WHERE attachedNoteId = :noteId")
+    suspend fun hardDeleteDoodlesByNote(noteId: String)
+
+    @Query("DELETE FROM image_table WHERE attachedNoteId = :noteId")
+    suspend fun hardDeleteImagesByNote(noteId: String)
+
     @Query("SELECT uri FROM doodle_table WHERE doodleid = :id")
     suspend fun doodleUri(id: String): String?
 

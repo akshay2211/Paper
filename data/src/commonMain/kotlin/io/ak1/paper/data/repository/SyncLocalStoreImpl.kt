@@ -81,11 +81,20 @@ class SyncLocalStoreImpl(
     // Applied rows land clean; remote tombstones hard-delete.
 
     override suspend fun applyRemoteNote(row: SyncNote) = withContext(NonCancellable) {
-        val dirtyLocal = syncDao.dirtyNoteUpdatedOn(row.noteId)
-        if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
+        // Delete-wins: a remote tombstone is authoritative. It is applied
+        // BEFORE the dirty-local guard, so a newer local edit can't skip it
+        // (that was the hole that resurrected a note deleted on another
+        // device), and it cascades to the note's children locally.
         if (row.deleted) {
             syncDao.hardDeleteNote(row.noteId)
-        } else {
+            syncDao.hardDeleteBlocksByNote(row.noteId)
+            syncDao.hardDeleteDoodlesByNote(row.noteId)
+            syncDao.hardDeleteImagesByNote(row.noteId)
+            return@withContext
+        }
+        val dirtyLocal = syncDao.dirtyNoteUpdatedOn(row.noteId)
+        if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
+        run {
             syncDao.upsertNote(
                 NoteEntity(folderId = row.folderId, description = row.description).also {
                     it.noteId = row.noteId
@@ -100,11 +109,13 @@ class SyncLocalStoreImpl(
     }
 
     override suspend fun applyRemoteDoodle(row: SyncDoodle) = withContext(NonCancellable) {
-        val dirtyLocal = syncDao.dirtyDoodleUpdatedOn(row.doodleId)
-        if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
         if (row.deleted) {
             syncDao.hardDeleteDoodle(row.doodleId)
-        } else {
+            return@withContext
+        }
+        val dirtyLocal = syncDao.dirtyDoodleUpdatedOn(row.doodleId)
+        if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
+        run {
             // uris are local render artifacts and never sync; keep whatever
             // this device already has (empty on a fresh pull).
             val localUri = syncDao.doodleUri(row.doodleId).orEmpty()
@@ -126,11 +137,13 @@ class SyncLocalStoreImpl(
     }
 
     override suspend fun applyRemoteBlock(row: SyncBlock) = withContext(NonCancellable) {
-        val dirtyLocal = syncDao.dirtyBlockUpdatedOn(row.blockId)
-        if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
         if (row.deleted) {
             syncDao.hardDeleteBlock(row.blockId)
-        } else {
+            return@withContext
+        }
+        val dirtyLocal = syncDao.dirtyBlockUpdatedOn(row.blockId)
+        if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
+        run {
             syncDao.upsertBlock(
                 BlockEntity(
                     attachedNoteId = row.attachedNoteId,
@@ -171,11 +184,13 @@ class SyncLocalStoreImpl(
         }
 
     override suspend fun applyRemoteImage(row: SyncImage) = withContext(NonCancellable) {
-        val dirtyLocal = syncDao.dirtyImageUpdatedOn(row.imageId)
-        if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
         if (row.deleted) {
             syncDao.hardDeleteImage(row.imageId)
-        } else {
+            return@withContext
+        }
+        val dirtyLocal = syncDao.dirtyImageUpdatedOn(row.imageId)
+        if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
+        run {
             val localUri = syncDao.imageUri(row.imageId).orEmpty()
             // blobSynced is local-only like uri: REPLACE must not reset it,
             // or every row update would trigger a pointless blob re-upload.
