@@ -56,6 +56,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.drop
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -364,9 +365,14 @@ private fun TextBlockRow(
     modifier: Modifier = Modifier,
 ) {
     // Soft-keyboard Enter and markdown-style prefixes arrive as plain text
-    // edits; both are turned into structural changes here.
+    // edits; both are turned into structural changes here. drop(1) skips the
+    // initial loaded value so we only react to real user edits — otherwise a
+    // backfilled block whose text contains newlines (a legacy multi-line
+    // description) would split-cascade at load, which freezes single-threaded
+    // web.
     LaunchedEffect(block.id) {
         snapshotFlow { block.state.annotatedString }
+            .drop(1)
             .collect {
                 editor.maybeApplyShortcut(block)
                 editor.handleNewlineInserted(block)
