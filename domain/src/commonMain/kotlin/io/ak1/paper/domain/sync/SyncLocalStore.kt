@@ -1,6 +1,7 @@
 package io.ak1.paper.domain.sync
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Sync-facing rows: the schema-v7 metadata the UI never sees. [deleted] rows
@@ -71,6 +72,11 @@ data class SyncBlock(
  */
 interface SyncStatusSource {
     val pendingNoteIds: Flow<Set<String>>
+}
+
+/** For builds without a local sync store (web, open-source): nothing is ever pending. */
+object NoOpSyncStatusSource : SyncStatusSource {
+    override val pendingNoteIds: Flow<Set<String>> = flowOf(emptySet())
 }
 
 interface SyncLocalStore {
