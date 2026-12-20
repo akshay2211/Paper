@@ -1,12 +1,14 @@
 package io.ak1.paper
 
+import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
 import kotlinx.serialization.Serializable
 
 @Serializable
 data object HomeRoute
 
+/** [folderId] only matters for a note that doesn't exist yet (new-note flow). */
 @Serializable
-data class NoteRoute(val noteId: String)
+data class NoteRoute(val noteId: String, val folderId: String = DEFAULT_FOLDER_ID)
 
 @Serializable
 data class DoodleRoute(val noteId: String, val doodleId: String)

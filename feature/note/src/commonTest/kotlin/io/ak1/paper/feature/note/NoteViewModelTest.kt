@@ -38,7 +38,7 @@ private class FakeNotesRepository : NotesRepository {
         deleted += noteId
     }
 
-    override fun observeNotes(): Flow<List<NoteWithDoodleAndImage>> = notes
+    override fun observeNotes(folderId: String): Flow<List<NoteWithDoodleAndImage>> = notes
 
     override fun getNotesBySearch(query: String): Flow<List<NoteWithDoodleAndImage>> =
         notes.map { list -> list.filter { it.note.description.contains(query) } }

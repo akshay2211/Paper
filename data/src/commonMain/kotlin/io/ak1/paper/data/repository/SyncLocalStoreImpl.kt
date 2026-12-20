@@ -2,12 +2,14 @@ package io.ak1.paper.data.repository
 
 import io.ak1.paper.data.entity.BlockEntity
 import io.ak1.paper.data.entity.DoodleEntity
+import io.ak1.paper.data.entity.FolderEntity
 import io.ak1.paper.data.entity.ImageEntity
 import io.ak1.paper.data.entity.NoteEntity
 import io.ak1.paper.data.local.SyncDao
 import io.ak1.paper.data.media.MediaFileStore
 import io.ak1.paper.domain.sync.SyncBlock
 import io.ak1.paper.domain.sync.SyncDoodle
+import io.ak1.paper.domain.sync.SyncFolder
 import io.ak1.paper.domain.sync.SyncImage
 import io.ak1.paper.domain.sync.SyncLocalStore
 import io.ak1.paper.domain.sync.SyncNote
@@ -48,6 +50,11 @@ class SyncLocalStoreImpl(
             SyncBlock(it.blockId, it.attachedNoteId, it.type, it.orderKey, it.payload, it.createdOn, it.updatedOn, it.deleted)
         }
 
+    override suspend fun dirtyFolders(): List<SyncFolder> =
+        syncDao.dirtyFolders().map {
+            SyncFolder(it.id, it.name, it.orderKey, it.createdOn, it.updatedOn, it.deleted)
+        }
+
     // Acks guard on updatedOn: a row edited while its push was in flight
     // keeps its dirty flag (the purge/update predicates simply don't match).
     // An acked tombstone is purged — the server owns the deletion now.
@@ -74,6 +81,12 @@ class SyncLocalStoreImpl(
         withContext(NonCancellable) {
             syncDao.purgeAckedBlockTombstone(blockId, pushedUpdatedOn)
             syncDao.markBlockSynced(blockId, pushedUpdatedOn, revision)
+        }
+
+    override suspend fun applyFolderAck(folderId: String, pushedUpdatedOn: Long, revision: Long) =
+        withContext(NonCancellable) {
+            syncDao.purgeAckedFolderTombstone(folderId, pushedUpdatedOn)
+            syncDao.markFolderSynced(folderId, pushedUpdatedOn, revision)
         }
 
     // Remote applies: last-write-wins on updatedOn. A dirty local row that is
@@ -161,6 +174,30 @@ class SyncLocalStoreImpl(
                 },
             )
         }
+    }
+
+    override suspend fun applyRemoteFolder(row: SyncFolder) = withContext(NonCancellable) {
+        // Folder tombstones carry no cascade: the deleting device moves the
+        // folder's notes to the default folder itself, and those moves sync as
+        // ordinary dirty note rows. Until they land, the default list adopts
+        // the orphans (see NoteDao.getDefaultAndOrphanRootNotes).
+        if (row.deleted) {
+            syncDao.hardDeleteFolder(row.folderId)
+            return@withContext
+        }
+        val dirtyLocal = syncDao.dirtyFolderUpdatedOn(row.folderId)
+        if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
+        syncDao.upsertFolder(
+            FolderEntity(name = row.name).also {
+                it.id = row.folderId
+                it.orderKey = row.orderKey
+                it.createdOn = row.createdOn
+                it.updatedOn = row.updatedOn
+                it.deleted = false
+                it.pendingSync = false
+                it.syncedRevision = row.revision
+            },
+        )
     }
 
     // ---- image blobs ----

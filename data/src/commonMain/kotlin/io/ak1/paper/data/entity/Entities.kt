@@ -101,12 +101,38 @@ data class BlockEntity(
     var blockId: String = newId()
 }
 
+/**
+ * Schema v11: folders become the fifth synced collection. The sync metadata is
+ * declared inline rather than via [ParentEntity]: these columns are NEW on
+ * folder_table, so the automigration needs column defaults — and putting
+ * defaults on ParentEntity would silently change every other table's expected
+ * schema. [orderKey] is a fractional index reserved for manual folder ordering
+ * (synced now so reordering later needs no further migration).
+ */
 @Entity(tableName = "folder_table", indices = [Index(value = ["id"], unique = true)])
 data class FolderEntity(
     var name: String,
 ) {
     @PrimaryKey
     var id: String = newId()
+
+    @ColumnInfo(defaultValue = "")
+    var orderKey: String = ""
+
+    @ColumnInfo(defaultValue = "0")
+    var createdOn: Long = now()
+
+    @ColumnInfo(defaultValue = "0")
+    var updatedOn: Long = now()
+
+    @ColumnInfo(defaultValue = "0")
+    var deleted: Boolean = false
+
+    @ColumnInfo(defaultValue = "1")
+    var pendingSync: Boolean = true
+
+    @ColumnInfo(defaultValue = "0")
+    var syncedRevision: Long = 0
 }
 
 data class NoteWithRelations(

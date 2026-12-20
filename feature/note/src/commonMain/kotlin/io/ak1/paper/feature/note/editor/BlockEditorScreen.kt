@@ -113,6 +113,7 @@ import io.ak1.paper.core.ui.generated.resources.deletion_confirmation
 import io.ak1.paper.core.ui.generated.resources.ic_check
 import io.ak1.paper.core.ui.generated.resources.ic_image
 import io.ak1.paper.core.ui.generated.resources.ic_trash
+import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
 import io.ak1.paper.domain.model.ImageChooserType
 import io.ak1.paper.feature.note.options.NoteOptionsSheet
 import io.ak1.paper.feature.note.platform.PlatformBackHandler
@@ -201,8 +202,10 @@ fun BlockEditorScreen(
     onOpenPreview: (index: Int) -> Unit,
     onOpenPage: (childNoteId: String) -> Unit,
     backPress: () -> Unit,
+    /** Folder a brand-new note lands in; an existing note keeps its own. */
+    folderId: String = DEFAULT_FOLDER_ID,
 ) {
-    val viewModel = koinViewModel<BlockEditorViewModel>(parameters = { parametersOf(noteId) })
+    val viewModel = koinViewModel<BlockEditorViewModel>(parameters = { parametersOf(noteId, folderId) })
     val loading by viewModel.loading.collectAsState()
     val media by viewModel.media.collectAsState()
     val editor = viewModel.editor

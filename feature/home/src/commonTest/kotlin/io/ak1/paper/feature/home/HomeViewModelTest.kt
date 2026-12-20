@@ -24,6 +24,7 @@ class HomeViewModelTest {
 
 
     private val notesRepository = FakeNotesRepository()
+    private val foldersRepository = FakeFoldersRepository()
     private val undoableDeletion = FakeUndoableNoteDeletion(notesRepository)
     private val syncBackend = FakeSyncBackend()
     private val syncStatus = FakeSyncStatusSource()
@@ -45,7 +46,7 @@ class HomeViewModelTest {
     @Test
     fun syncIndicatorHiddenWhileSignedOutAndGatedOnAccount() = runTest {
         syncStatus.pending.value = setOf("n1")
-        val viewModel = HomeViewModel(notesRepository, undoableDeletion, syncBackend, syncStatus)
+        val viewModel = HomeViewModel(notesRepository, foldersRepository, undoableDeletion, syncBackend, syncStatus)
 
         // signed out: no sync chrome even with dirty rows
         assertNull(viewModel.uiState.value.pendingSyncNoteIds)
@@ -64,7 +65,7 @@ class HomeViewModelTest {
     fun uiStateReflectsRepositoryNotes() = runTest {
         notesRepository.notes.value = listOf(note("first"), note("second"))
 
-        val viewModel = HomeViewModel(notesRepository, undoableDeletion, syncBackend, syncStatus)
+        val viewModel = HomeViewModel(notesRepository, foldersRepository, undoableDeletion, syncBackend, syncStatus)
 
         assertEquals(listOf("first", "second"), viewModel.uiState.value.notes.map { it.note.description })
         assertFalse(viewModel.uiState.value.loading)
@@ -73,14 +74,14 @@ class HomeViewModelTest {
 
     @Test
     fun emptyRepositoryYieldsEmptyState() = runTest {
-        val viewModel = HomeViewModel(notesRepository, undoableDeletion, syncBackend, syncStatus)
+        val viewModel = HomeViewModel(notesRepository, foldersRepository, undoableDeletion, syncBackend, syncStatus)
 
         assertTrue(viewModel.uiState.value.isEmpty)
     }
 
     @Test
     fun repositoryUpdatesPropagateLive() = runTest {
-        val viewModel = HomeViewModel(notesRepository, undoableDeletion, syncBackend, syncStatus)
+        val viewModel = HomeViewModel(notesRepository, foldersRepository, undoableDeletion, syncBackend, syncStatus)
 
         notesRepository.notes.value = listOf(note("late arrival"))
 
@@ -92,7 +93,7 @@ class HomeViewModelTest {
     fun deleteNoteBecomesPendingAndLeavesTheList() = runTest {
         val target = note("doomed")
         notesRepository.notes.value = listOf(target)
-        val viewModel = HomeViewModel(notesRepository, undoableDeletion, syncBackend, syncStatus)
+        val viewModel = HomeViewModel(notesRepository, foldersRepository, undoableDeletion, syncBackend, syncStatus)
 
         viewModel.onEvent(HomeEvent.DeleteNote(target))
 
@@ -104,7 +105,7 @@ class HomeViewModelTest {
     fun undoRestoresTheNote() = runTest {
         val target = note("restored")
         notesRepository.notes.value = listOf(target)
-        val viewModel = HomeViewModel(notesRepository, undoableDeletion, syncBackend, syncStatus)
+        val viewModel = HomeViewModel(notesRepository, foldersRepository, undoableDeletion, syncBackend, syncStatus)
         viewModel.onEvent(HomeEvent.DeleteNote(target))
 
         viewModel.onEvent(HomeEvent.UndoDelete)
@@ -118,7 +119,7 @@ class HomeViewModelTest {
     fun dismissDropsThePendingNote() = runTest {
         val target = note("gone for good")
         notesRepository.notes.value = listOf(target)
-        val viewModel = HomeViewModel(notesRepository, undoableDeletion, syncBackend, syncStatus)
+        val viewModel = HomeViewModel(notesRepository, foldersRepository, undoableDeletion, syncBackend, syncStatus)
         viewModel.onEvent(HomeEvent.DeleteNote(target))
 
         viewModel.onEvent(HomeEvent.DismissUndo)

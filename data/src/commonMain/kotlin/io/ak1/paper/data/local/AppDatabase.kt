@@ -17,7 +17,7 @@ import io.ak1.paper.data.entity.NoteEntity
 internal const val DATABASE_NAME = "database-paper"
 
 @Database(
-    version = 10,
+    version = 11,
     entities = [NoteEntity::class, DoodleEntity::class, ImageEntity::class, FolderEntity::class, BlockEntity::class],
     autoMigrations = [
         AutoMigration(from = 3, to = 4, spec = AppDatabase.MIGRATION_3_4::class),
@@ -35,6 +35,9 @@ internal const val DATABASE_NAME = "database-paper"
         AutoMigration(from = 8, to = 9),
         // v10: notes.parentNoteId (nested pages) — nullable addition, no spec.
         AutoMigration(from = 9, to = 10),
+        // v11: folder_table gains sync metadata + orderKey (folders become the
+        // fifth synced collection) — pure additions with defaults, no spec.
+        AutoMigration(from = 10, to = 11),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)

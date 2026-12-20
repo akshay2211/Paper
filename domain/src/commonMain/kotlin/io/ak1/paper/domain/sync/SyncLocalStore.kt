@@ -39,6 +39,17 @@ data class SyncImage(
     val revision: Long = 0,
 )
 
+/** Schema-v11 folder row; the implicit default folder never appears here. */
+data class SyncFolder(
+    val folderId: String,
+    val name: String,
+    val orderKey: String,
+    val createdOn: Long,
+    val updatedOn: Long,
+    val deleted: Boolean,
+    val revision: Long = 0,
+)
+
 /** Schema-v8 content block; [payload] is the kind-specific JSON, synced verbatim. */
 data class SyncBlock(
     val blockId: String,
@@ -88,16 +99,19 @@ interface SyncLocalStore {
     suspend fun dirtyDoodles(): List<SyncDoodle>
     suspend fun dirtyImages(): List<SyncImage>
     suspend fun dirtyBlocks(): List<SyncBlock>
+    suspend fun dirtyFolders(): List<SyncFolder>
 
     suspend fun applyNoteAck(noteId: String, pushedUpdatedOn: Long, revision: Long)
     suspend fun applyDoodleAck(doodleId: String, pushedUpdatedOn: Long, revision: Long)
     suspend fun applyImageAck(imageId: String, pushedUpdatedOn: Long, revision: Long)
     suspend fun applyBlockAck(blockId: String, pushedUpdatedOn: Long, revision: Long)
+    suspend fun applyFolderAck(folderId: String, pushedUpdatedOn: Long, revision: Long)
 
     suspend fun applyRemoteNote(row: SyncNote)
     suspend fun applyRemoteDoodle(row: SyncDoodle)
     suspend fun applyRemoteImage(row: SyncImage)
     suspend fun applyRemoteBlock(row: SyncBlock)
+    suspend fun applyRemoteFolder(row: SyncFolder)
 
     // ---- image blobs ----
     // Rows carry metadata only; the bytes transfer separately. The store

@@ -89,6 +89,20 @@ interface NoteDao {
     @Query("SELECT * FROM notes_table WHERE folderId = :id AND parentNoteId IS NULL AND deleted = 0 ORDER BY updatedOn DESC")
     fun getRootNotesByFolderId(id: String): Flow<List<NoteWithRelations>>
 
+    // The default "Notes" list also adopts orphans — notes whose folderId
+    // points at no live folder (e.g. created on another device while this one
+    // deleted the folder). They stay reachable until the move lands over sync.
+    @Transaction
+    @Query(
+        "SELECT * FROM notes_table WHERE parentNoteId IS NULL AND deleted = 0 " +
+            "AND (folderId = :defaultId OR folderId NOT IN (SELECT id FROM folder_table WHERE deleted = 0)) " +
+            "ORDER BY updatedOn DESC",
+    )
+    fun getDefaultAndOrphanRootNotes(defaultId: String): Flow<List<NoteWithRelations>>
+
+    @Query("UPDATE notes_table SET folderId = :targetId, pendingSync = 1, updatedOn = :now WHERE folderId = :sourceId AND deleted = 0")
+    suspend fun moveNotesToFolder(sourceId: String, targetId: String, now: Long)
+
     @Transaction
     @Query("SELECT * FROM notes_table WHERE description LIKE '%' || :query || '%' AND deleted = 0 ORDER BY updatedOn DESC")
     fun getNotesBySearch(query: String): Flow<List<NoteWithRelations>>
@@ -113,6 +127,21 @@ interface NoteDao {
 interface FolderDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(folder: FolderEntity)
+
+    @Query("SELECT * FROM folder_table WHERE deleted = 0 ORDER BY orderKey, name COLLATE NOCASE")
+    fun observeFolders(): Flow<List<FolderEntity>>
+
+    @Query("SELECT * FROM folder_table WHERE id = :id AND deleted = 0")
+    suspend fun getFolderById(id: String): FolderEntity?
+
+    @Query("SELECT syncedRevision FROM folder_table WHERE id = :id")
+    suspend fun getSyncedRevision(id: String): Long?
+
+    @Query("UPDATE folder_table SET deleted = 1, pendingSync = 1, updatedOn = :now WHERE id = :id AND syncedRevision > 0")
+    suspend fun tombstone(id: String, now: Long)
+
+    @Query("DELETE FROM folder_table WHERE id = :id AND syncedRevision = 0")
+    suspend fun purgeUnsynced(id: String)
 }
 
 @Dao

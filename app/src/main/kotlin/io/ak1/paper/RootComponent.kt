@@ -70,7 +70,9 @@ fun RootComponent(startNoteId: String? = null) {
                         scrollState = scrollState,
                         onSearch = { navController.navigate(SearchRoute) },
                         onSettings = { navController.navigate(SettingsRoute) },
-                        onNewNote = { navController.navigate(NoteRoute(Uuid.random().toString())) },
+                        onNewNote = { folderId ->
+                            navController.navigate(NoteRoute(Uuid.random().toString(), folderId))
+                        },
                         onOpenNote = { noteId -> navController.navigate(NoteRoute(noteId)) },
                     )
                 }
@@ -80,6 +82,7 @@ fun RootComponent(startNoteId: String? = null) {
                     // NoteScreen remains in the codebase but unrouted.
                     BlockEditorScreen(
                         noteId = route.noteId,
+                        folderId = route.folderId,
                         onOpenDoodle = { doodleId ->
                             navController.navigate(DoodleRoute(route.noteId, doodleId.orEmpty()))
                         },

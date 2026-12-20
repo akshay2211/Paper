@@ -2,10 +2,12 @@ package io.ak1.paper.data
 
 import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
 import io.ak1.paper.domain.model.Doodle
+import io.ak1.paper.domain.model.Folder
 import io.ak1.paper.domain.model.Image
 import io.ak1.paper.domain.model.Note
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
 import io.ak1.paper.domain.repository.DoodlesRepository
+import io.ak1.paper.domain.repository.FoldersRepository
 import io.ak1.paper.domain.repository.ImageRepository
 import io.ak1.paper.domain.repository.NotesRepository
 import io.ak1.paper.domain.repository.UndoableNoteDeletion
@@ -27,6 +29,7 @@ class InMemoryNotesRepository(
     seed: List<Note> = emptyList(),
     private val doodlesRepository: InMemoryDoodlesRepository = InMemoryDoodlesRepository(),
     private val imageRepository: InMemoryImageRepository = InMemoryImageRepository(),
+    private val foldersRepository: InMemoryFoldersRepository = InMemoryFoldersRepository(),
 ) : NotesRepository {
 
     private val notes = MutableStateFlow(seed.associateBy { it.noteId })
@@ -75,9 +78,17 @@ class InMemoryNotesRepository(
     }
 
     // Home shows root notes only; sub-pages are reached through their parent.
-    override fun observeNotes(): Flow<List<NoteWithDoodleAndImage>> =
-        joined().map { list ->
-            list.filter { it.note.parentNoteId == null }.sortedByDescending { it.note.updatedOn }
+    // The default folder also adopts orphans (notes whose folder is gone),
+    // mirroring the Room query — folder deletion on web relies on this.
+    override fun observeNotes(folderId: String): Flow<List<NoteWithDoodleAndImage>> =
+        combine(joined(), foldersRepository.all) { list, folders ->
+            list.filter { item ->
+                item.note.parentNoteId == null && if (folderId == DEFAULT_FOLDER_ID) {
+                    item.note.folderId == DEFAULT_FOLDER_ID || item.note.folderId !in folders
+                } else {
+                    item.note.folderId == folderId
+                }
+            }.sortedByDescending { it.note.updatedOn }
         }
 
     override fun getNotesBySearch(query: String): Flow<List<NoteWithDoodleAndImage>> =
@@ -88,6 +99,30 @@ class InMemoryNotesRepository(
 
     override fun getNoteByFlow(noteId: String): Flow<NoteWithDoodleAndImage?> =
         joined().map { list -> list.find { it.note.noteId == noteId } }
+}
+
+/**
+ * Web folders. Deleting one just removes the row — its notes surface again
+ * through the default list's orphan adoption, no note rewriting needed.
+ */
+class InMemoryFoldersRepository(seed: List<Folder> = emptyList()) : FoldersRepository {
+
+    private val folders = MutableStateFlow(seed.associateBy { it.id })
+
+    internal val all: StateFlow<Map<String, Folder>> = folders.asStateFlow()
+
+    internal fun snapshot(): List<Folder> = folders.value.values.toList()
+
+    override fun observeFolders(): Flow<List<Folder>> =
+        folders.map { all -> all.values.sortedWith(compareBy({ it.orderKey }, { it.name.lowercase() })) }
+
+    override suspend fun save(folder: Folder) {
+        folders.update { it + (folder.id to folder) }
+    }
+
+    override suspend fun delete(folderId: String) {
+        folders.update { it - folderId }
+    }
 }
 
 class InMemoryDoodlesRepository : DoodlesRepository {

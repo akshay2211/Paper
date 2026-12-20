@@ -15,9 +15,10 @@ val noteModule = module {
     viewModel { (noteId: String, chooser: ImageChooserType) -> ImageViewModel(noteId, chooser, get()) }
     viewModel { (noteId: String, initialIndex: Int) -> PreviewViewModel(noteId, initialIndex, get(), get(), get()) }
     // The Labs note starts with demo content; real notes start from their backfill.
-    viewModel { (noteId: String) ->
+    viewModel { (noteId: String, folderId: String) ->
         BlockEditorViewModel(
             noteId = noteId,
+            defaultFolderId = folderId,
             seedSampleIfEmpty = noteId == BLOCK_LAB_NOTE_ID,
             blocksRepository = get(),
             notesRepository = get(),

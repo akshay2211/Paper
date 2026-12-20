@@ -60,6 +60,8 @@ data class MediaRef(val uri: String, val isDoodle: Boolean, val rawText: String?
  */
 class BlockEditorViewModel(
     val noteId: String,
+    /** Folder a brand-new note's row is created in; existing notes keep theirs. */
+    private val defaultFolderId: String,
     private val seedSampleIfEmpty: Boolean,
     private val blocksRepository: BlocksRepository,
     private val notesRepository: NotesRepository,
@@ -244,7 +246,7 @@ class BlockEditorViewModel(
         notesRepository.create(
             Note(
                 noteId = noteId,
-                folderId = existing?.folderId ?: DEFAULT_FOLDER_ID,
+                folderId = existing?.folderId ?: defaultFolderId,
                 description = derived,
                 // Preserve the hierarchy: rebuilding the row from scratch would
                 // otherwise null out a sub-page's parent on every text save.
@@ -263,7 +265,7 @@ class BlockEditorViewModel(
      * block always references a note that exists.
      */
     suspend fun createPage(): String {
-        val folder = noteSnapshot?.note?.folderId ?: DEFAULT_FOLDER_ID
+        val folder = noteSnapshot?.note?.folderId ?: defaultFolderId
         if (noteSnapshot?.note == null) {
             notesRepository.create(
                 Note(noteId = noteId, folderId = folder, description = "", parentNoteId = parentNoteId),

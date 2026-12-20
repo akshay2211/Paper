@@ -4,12 +4,14 @@ import io.ak1.paper.data.local.AppDatabase
 import io.ak1.paper.data.preferences.PreferencesRepositoryImpl
 import io.ak1.paper.data.repository.BlocksRepositoryImpl
 import io.ak1.paper.data.repository.DoodlesRepositoryImpl
+import io.ak1.paper.data.repository.FoldersRepositoryImpl
 import io.ak1.paper.data.repository.ImageRepositoryImpl
 import io.ak1.paper.data.repository.NotesRepositoryImpl
 import io.ak1.paper.data.repository.SyncLocalStoreImpl
 import io.ak1.paper.data.repository.UndoableNoteDeletionImpl
 import io.ak1.paper.domain.repository.BlocksRepository
 import io.ak1.paper.domain.repository.DoodlesRepository
+import io.ak1.paper.domain.repository.FoldersRepository
 import io.ak1.paper.domain.repository.ImageRepository
 import io.ak1.paper.domain.repository.NotesRepository
 import io.ak1.paper.domain.repository.PreferencesRepository
@@ -44,6 +46,7 @@ val dataModule = module {
     single<DoodlesRepository> { DoodlesRepositoryImpl(get()) }
     single<ImageRepository> { ImageRepositoryImpl(get()) }
     single<NotesRepository> { NotesRepositoryImpl(get(), get(), get(), get()) }
+    single<FoldersRepository> { FoldersRepositoryImpl(get(), get()) }
     single<BlocksRepository> { BlocksRepositoryImpl(get(), get()) }
     single<UndoableNoteDeletion> { UndoableNoteDeletionImpl(get(), get(), get(), get()) }
 }

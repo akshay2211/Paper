@@ -68,8 +68,20 @@ internal fun Image.toEntity(): ImageEntity = ImageEntity(
     it.updatedOn = updatedOn
 }
 
-internal fun FolderEntity.toDomain(): Folder = Folder(id = id, name = name)
-internal fun Folder.toEntity(): FolderEntity = FolderEntity(name).also { it.id = id }
+internal fun FolderEntity.toDomain(): Folder = Folder(
+    id = id,
+    name = name,
+    orderKey = orderKey,
+    createdOn = createdOn,
+    updatedOn = updatedOn,
+)
+
+internal fun Folder.toEntity(): FolderEntity = FolderEntity(name).also {
+    it.id = id
+    it.orderKey = orderKey
+    it.createdOn = createdOn
+    it.updatedOn = updatedOn
+}
 
 internal fun NoteWithRelations.toDomain(): NoteWithDoodleAndImage = NoteWithDoodleAndImage(
     note = note.toDomain(),

@@ -1,7 +1,9 @@
 package io.ak1.paper.feature.home
 
+import io.ak1.paper.domain.model.Folder
 import io.ak1.paper.domain.model.Note
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
+import io.ak1.paper.domain.repository.FoldersRepository
 import io.ak1.paper.domain.repository.NotesRepository
 import io.ak1.paper.domain.repository.UndoableNoteDeletion
 import io.ak1.paper.domain.sync.SyncAccount
@@ -29,7 +31,7 @@ class FakeNotesRepository : NotesRepository {
         deleted += noteId
     }
 
-    override fun observeNotes(): Flow<List<NoteWithDoodleAndImage>> = notes
+    override fun observeNotes(folderId: String): Flow<List<NoteWithDoodleAndImage>> = notes
 
     override fun getNotesBySearch(query: String): Flow<List<NoteWithDoodleAndImage>> =
         notes.map { list -> list.filter { it.note.description.contains(query) } }
@@ -77,4 +79,22 @@ class FakeSyncBackend : SyncBackend {
 class FakeSyncStatusSource : SyncStatusSource {
     val pending = MutableStateFlow<Set<String>>(emptySet())
     override val pendingNoteIds: Flow<Set<String>> = pending
+}
+
+class FakeFoldersRepository : FoldersRepository {
+    val folders = MutableStateFlow<List<Folder>>(emptyList())
+    val saved = mutableListOf<Folder>()
+    val deleted = mutableListOf<String>()
+
+    override fun observeFolders(): Flow<List<Folder>> = folders
+
+    override suspend fun save(folder: Folder) {
+        saved += folder
+        folders.value = folders.value.filter { it.id != folder.id } + folder
+    }
+
+    override suspend fun delete(folderId: String) {
+        deleted += folderId
+        folders.value = folders.value.filter { it.id != folderId }
+    }
 }

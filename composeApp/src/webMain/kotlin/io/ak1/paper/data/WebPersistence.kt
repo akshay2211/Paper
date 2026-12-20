@@ -1,7 +1,9 @@
 package io.ak1.paper.data
 
+import io.ak1.paper.domain.model.Folder
 import io.ak1.paper.domain.model.Note
 import io.ak1.paper.domain.model.NoteWithDoodleAndImage
+import io.ak1.paper.domain.repository.FoldersRepository
 import io.ak1.paper.domain.repository.NotesRepository
 import io.ak1.paper.domain.repository.PreferencesRepository
 import io.ak1.paper.domain.repository.THEME_SYSTEM
@@ -19,6 +21,7 @@ import kotlinx.serialization.json.Json
  * in-memory behavior rather than crashing.
  */
 private const val NOTES_KEY = "paper.notes.v1"
+private const val FOLDERS_KEY = "paper.folders.v1"
 private const val THEME_KEY = "paper.theme.v1"
 
 /** Stable storage shape, decoupled from the domain model. Bump [NOTES_KEY] on breaking changes. */
@@ -29,6 +32,16 @@ private data class StoredNote(
     val description: String,
     val createdOn: Long,
     val updatedOn: Long,
+    val parentNoteId: String? = null,
+)
+
+@Serializable
+private data class StoredFolder(
+    val id: String,
+    val name: String,
+    val orderKey: String = "",
+    val createdOn: Long = 0,
+    val updatedOn: Long = 0,
 )
 
 private val json = Json { ignoreUnknownKeys = true }
@@ -38,7 +51,7 @@ internal object WebNotesStore {
     fun load(): List<Note>? = try {
         localStorageGetItem(NOTES_KEY)?.let { raw ->
             json.decodeFromString<List<StoredNote>>(raw).map {
-                Note(it.noteId, it.folderId, it.description, it.createdOn, it.updatedOn)
+                Note(it.noteId, it.folderId, it.description, it.parentNoteId, it.createdOn, it.updatedOn)
             }
         }
     } catch (_: SerializationException) {
@@ -50,11 +63,33 @@ internal object WebNotesStore {
     fun save(notes: List<Note>) {
         try {
             val stored = notes.map {
-                StoredNote(it.noteId, it.folderId, it.description, it.createdOn, it.updatedOn)
+                StoredNote(it.noteId, it.folderId, it.description, it.createdOn, it.updatedOn, it.parentNoteId)
             }
             localStorageSetItem(NOTES_KEY, json.encodeToString(stored))
         } catch (_: Throwable) {
             // Quota exceeded or storage unavailable — keep running in-memory.
+        }
+    }
+}
+
+internal object WebFoldersStore {
+
+    fun load(): List<Folder>? = try {
+        localStorageGetItem(FOLDERS_KEY)?.let { raw ->
+            json.decodeFromString<List<StoredFolder>>(raw).map {
+                Folder(it.id, it.name, it.orderKey, it.createdOn, it.updatedOn)
+            }
+        }
+    } catch (_: Throwable) {
+        null
+    }
+
+    fun save(folders: List<Folder>) {
+        try {
+            val stored = folders.map { StoredFolder(it.id, it.name, it.orderKey, it.createdOn, it.updatedOn) }
+            localStorageSetItem(FOLDERS_KEY, json.encodeToString(stored))
+        } catch (_: Throwable) {
+            // Storage unavailable — folders live for the tab only.
         }
     }
 }
@@ -76,13 +111,45 @@ internal class PersistentNotesRepository(
 
     override suspend fun getNote(noteId: String): NoteWithDoodleAndImage? = delegate.getNote(noteId)
 
-    override fun observeNotes(): Flow<List<NoteWithDoodleAndImage>> = delegate.observeNotes()
+    override fun observeNotes(folderId: String): Flow<List<NoteWithDoodleAndImage>> =
+        delegate.observeNotes(folderId)
 
     override fun getNotesBySearch(query: String): Flow<List<NoteWithDoodleAndImage>> =
         delegate.getNotesBySearch(query)
 
     override fun getNoteByFlow(noteId: String): Flow<NoteWithDoodleAndImage?> =
         delegate.getNoteByFlow(noteId)
+
+    override suspend fun childNoteIds(parentNoteId: String): List<String> =
+        delegate.childNoteIds(parentNoteId)
+
+    override suspend fun reparentChildrenToRoot(parentNoteId: String) {
+        delegate.reparentChildrenToRoot(parentNoteId)
+        WebNotesStore.save(delegate.snapshot())
+    }
+
+    override suspend fun deleteSubtree(noteId: String) {
+        delegate.deleteSubtree(noteId)
+        WebNotesStore.save(delegate.snapshot())
+    }
+}
+
+/** Same write-through pattern for folders. */
+internal class PersistentFoldersRepository(
+    private val delegate: InMemoryFoldersRepository,
+) : FoldersRepository {
+
+    override fun observeFolders(): Flow<List<Folder>> = delegate.observeFolders()
+
+    override suspend fun save(folder: Folder) {
+        delegate.save(folder)
+        WebFoldersStore.save(delegate.snapshot())
+    }
+
+    override suspend fun delete(folderId: String) {
+        delegate.delete(folderId)
+        WebFoldersStore.save(delegate.snapshot())
+    }
 }
 
 internal class PersistentPreferencesRepository : PreferencesRepository {

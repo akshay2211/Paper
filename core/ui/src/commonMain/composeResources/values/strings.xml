@@ -18,6 +18,13 @@
     <string name="add_image">Add Image</string>
     <string name="add_doodle">Add Doodle</string>
     <string name="add_page">New page</string>
+    <string name="folders">Folders</string>
+    <string name="default_folder_name">Notes</string>
+    <string name="new_folder">New folder</string>
+    <string name="rename_folder">Rename folder</string>
+    <string name="delete_folder">Delete folder</string>
+    <string name="folder_name_hint">Folder name</string>
+    <string name="delete_folder_message">Notes in this folder will move to Notes.</string>
     <string name="chooser_title">Open with</string>
     <string name="note_deleted">Note deleted</string>
     <string name="undo">Undo</string>

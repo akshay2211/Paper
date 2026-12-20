@@ -7,12 +7,15 @@ import io.ak1.paper.data.entity.DoodleEntity
 import io.ak1.paper.data.entity.ImageEntity
 import io.ak1.paper.data.local.AppDatabase
 import io.ak1.paper.data.media.MediaFileStore
+import io.ak1.paper.data.repository.FoldersRepositoryImpl
 import io.ak1.paper.data.repository.NotesRepositoryImpl
 import io.ak1.paper.data.repository.SyncLocalStoreImpl
 import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
+import io.ak1.paper.domain.model.Folder
 import io.ak1.paper.domain.model.Note
 import io.ak1.paper.domain.sync.SyncBlock
 import io.ak1.paper.domain.sync.SyncDoodle
+import io.ak1.paper.domain.sync.SyncFolder
 import io.ak1.paper.domain.sync.SyncNote
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -217,6 +220,105 @@ class SyncLocalStoreTest {
             ),
         )
         assertEquals("root", repo.getNote("s2")?.note?.parentNoteId)
+    }
+
+    // ---- folders (schema v11) ----
+
+    private fun foldersRepo() = FoldersRepositoryImpl(db.folderDao(), db.noteDao())
+
+    @Test
+    fun folderSaveIsDirtyAndSyncsBothDirections() = runTest {
+        val repo = foldersRepo()
+        repo.save(Folder(id = "f1", name = "Work", updatedOn = 100))
+
+        val dirty = store().dirtyFolders().single()
+        assertEquals("Work", dirty.name)
+
+        store().applyFolderAck("f1", dirty.updatedOn, revision = 4)
+        assertTrue(store().dirtyFolders().isEmpty())
+
+        store().applyRemoteFolder(
+            SyncFolder("f2", "Travel", orderKey = "", createdOn = 1, updatedOn = 50, deleted = false, revision = 7),
+        )
+        assertEquals(
+            setOf("f1", "f2"),
+            repo.observeFolders().first().map { it.id }.toSet(),
+        )
+        assertTrue(store().dirtyFolders().isEmpty(), "remote folders must arrive clean")
+    }
+
+    @Test
+    fun renameCarriesRevisionAcross() = runTest {
+        val repo = foldersRepo()
+        repo.save(Folder(id = "f1", name = "Work", updatedOn = 100))
+        val pushed = store().dirtyFolders().single()
+        store().applyFolderAck("f1", pushed.updatedOn, revision = 9)
+
+        repo.save(Folder(id = "f1", name = "Projects", updatedOn = 200))
+
+        val dirty = store().dirtyFolders().single()
+        assertEquals("Projects", dirty.name)
+        assertEquals(9, db.folderDao().getSyncedRevision("f1"))
+    }
+
+    @Test
+    fun deleteFolderMovesNotesToDefaultAndTombstones() = runTest {
+        val folders = foldersRepo()
+        val notes = notesRepo()
+        folders.save(Folder(id = "f1", name = "Work", updatedOn = 100))
+        val pushed = store().dirtyFolders().single()
+        store().applyFolderAck("f1", pushed.updatedOn, revision = 2) // synced → tombstone path
+        notes.create(Note(noteId = "n1", folderId = "f1", description = "in work", updatedOn = 100))
+
+        folders.delete("f1")
+
+        // note moved home and queued for push
+        val moved = notes.getNote("n1")!!.note
+        assertEquals(DEFAULT_FOLDER_ID, moved.folderId)
+        assertEquals(listOf("n1"), notes.observeNotes().first().map { it.note.noteId })
+        // folder is a dirty tombstone awaiting propagation
+        val tombstone = store().dirtyFolders().single()
+        assertTrue(tombstone.deleted)
+        assertTrue(folders.observeFolders().first().isEmpty())
+    }
+
+    @Test
+    fun unsyncedFolderDeleteIsPurgedOutright() = runTest {
+        val folders = foldersRepo()
+        folders.save(Folder(id = "f1", name = "Scratch"))
+
+        folders.delete("f1")
+
+        assertTrue(store().dirtyFolders().isEmpty(), "never-synced folder needs no tombstone")
+    }
+
+    @Test
+    fun defaultListAdoptsOrphanedNotes() = runTest {
+        val folders = foldersRepo()
+        val notes = notesRepo()
+        // a note pointing at a folder this device doesn't have (yet, or anymore)
+        notes.create(Note(noteId = "n1", folderId = "ghost-folder", description = "orphan", updatedOn = 100))
+        notes.create(Note(noteId = "n2", folderId = DEFAULT_FOLDER_ID, description = "home", updatedOn = 90))
+        folders.save(Folder(id = "f1", name = "Live", updatedOn = 100))
+        notes.create(Note(noteId = "n3", folderId = "f1", description = "filed", updatedOn = 80))
+
+        assertEquals(listOf("n1", "n2"), notes.observeNotes().first().map { it.note.noteId })
+        assertEquals(listOf("n3"), notes.observeNotes("f1").first().map { it.note.noteId })
+    }
+
+    @Test
+    fun remoteFolderTombstoneHardDeletes() = runTest {
+        val folders = foldersRepo()
+        folders.save(Folder(id = "f1", name = "Work", updatedOn = 100))
+        val pushed = store().dirtyFolders().single()
+        store().applyFolderAck("f1", pushed.updatedOn, revision = 2)
+
+        store().applyRemoteFolder(
+            SyncFolder("f1", "", orderKey = "", createdOn = 1, updatedOn = 200, deleted = true, revision = 5),
+        )
+
+        assertTrue(folders.observeFolders().first().isEmpty())
+        assertTrue(store().dirtyFolders().isEmpty())
     }
 
     // ---- image blob queue (schema v9) ----

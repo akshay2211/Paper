@@ -40,9 +40,17 @@ data class Image(
     val updatedOn: Long = now(),
 )
 
+/**
+ * A user folder (schema v11, synced). The default "Notes" folder is implicit —
+ * it has no row, never syncs, and cannot be renamed or deleted; only folders
+ * the user creates live here. [orderKey] is reserved for manual ordering.
+ */
 data class Folder(
     val id: String = newId(),
     val name: String,
+    val orderKey: String = "",
+    val createdOn: Long = now(),
+    val updatedOn: Long = now(),
 )
 
 data class NoteWithDoodleAndImage(

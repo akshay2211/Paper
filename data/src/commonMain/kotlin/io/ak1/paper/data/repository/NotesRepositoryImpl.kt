@@ -69,8 +69,11 @@ class NotesRepositoryImpl(
         delete(noteId)
     }
 
-    override fun observeNotes(): Flow<List<NoteWithDoodleAndImage>> =
-        noteDao.getRootNotesByFolderId(DEFAULT_FOLDER_ID).map { rows -> rows.map { it.toDomain() } }
+    override fun observeNotes(folderId: String): Flow<List<NoteWithDoodleAndImage>> =
+        (
+            if (folderId == DEFAULT_FOLDER_ID) noteDao.getDefaultAndOrphanRootNotes(DEFAULT_FOLDER_ID)
+            else noteDao.getRootNotesByFolderId(folderId)
+            ).map { rows -> rows.map { it.toDomain() } }
 
     override fun getNotesBySearch(query: String): Flow<List<NoteWithDoodleAndImage>> =
         noteDao.getNotesBySearch(query).map { rows -> rows.map { it.toDomain() } }
