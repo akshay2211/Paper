@@ -25,6 +25,7 @@ val noteModule = module {
             doodlesRepository = get(),
             imageRepository = get(),
             undoableDeletion = get(),
+            aiService = get(),
         )
     }
 }

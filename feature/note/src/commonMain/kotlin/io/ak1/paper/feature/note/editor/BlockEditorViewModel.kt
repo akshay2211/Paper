@@ -4,6 +4,10 @@ package io.ak1.paper.feature.note.editor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.ak1.paper.domain.ai.AiMessage
+import io.ak1.paper.domain.ai.AiQuotaExceededException
+import io.ak1.paper.domain.ai.AiService
+import io.ak1.paper.domain.ai.AiTier
 import io.ak1.paper.domain.model.BlockType
 import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
 import io.ak1.paper.domain.model.Note
@@ -26,8 +30,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -45,6 +51,14 @@ const val BLOCK_LAB_NOTE_ID = "00000000-0000-4000-8000-00000000b10c"
  * directly when the local PNG doesn't exist yet (fresh sync arrival).
  */
 data class MediaRef(val uri: String, val isDoodle: Boolean, val rawText: String? = null)
+
+/** AI transform flow: pick → loading → preview (insert/discard) or failure. */
+sealed interface AiUiState {
+    data object Idle : AiUiState
+    data class Loading(val kind: AiTransformKind) : AiUiState
+    data class Preview(val kind: AiTransformKind, val text: String) : AiUiState
+    data class Failure(val kind: AiTransformKind, val message: String, val quota: Boolean) : AiUiState
+}
 
 /**
  * DB-backed owner of a [BlockEditorState]. Content loads once into the editor
@@ -68,12 +82,20 @@ class BlockEditorViewModel(
     private val doodlesRepository: DoodlesRepository,
     private val imageRepository: ImageRepository,
     private val undoableDeletion: UndoableNoteDeletion,
+    private val aiService: AiService,
 ) : ViewModel() {
 
     val editor = BlockEditorState()
 
     private val _loading = MutableStateFlow(true)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
+
+    /** Gates all AI chrome; always false with the open-source NoOp service. */
+    val aiAvailable: StateFlow<Boolean> = aiService.available
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    private val _aiState = MutableStateFlow<AiUiState>(AiUiState.Idle)
+    val aiState: StateFlow<AiUiState> = _aiState.asStateFlow()
 
     /** mediaId → uri/kind for rendering image and doodle blocks. */
     private val _media = MutableStateFlow<Map<String, MediaRef>>(emptyMap())
@@ -298,6 +320,85 @@ class BlockEditorViewModel(
                 notesRepository.deleteSubtree(childId)
             }
         }
+    }
+
+    // -----------------------------------------------------------------------
+    // AI transforms: one FAST completion over the note's derived markdown,
+    // previewed in a sheet, applied as real (undoable) blocks on confirm.
+    // -----------------------------------------------------------------------
+
+    fun runAiTransform(kind: AiTransformKind) {
+        val markdown = derivedDescription(editor.blocks.toList())
+        if (markdown.isBlank()) {
+            _aiState.value = AiUiState.Failure(kind, "Nothing to work with yet — write something first", quota = false)
+            return
+        }
+        _aiState.value = AiUiState.Loading(kind)
+        viewModelScope.launch {
+            runCatching {
+                aiService.complete(
+                    tier = AiTier.FAST,
+                    system = systemPromptFor(kind),
+                    messages = listOf(AiMessage("user", markdown)),
+                    maxTokens = maxTokensFor(kind),
+                )
+            }.onSuccess { text ->
+                val trimmed = text.trim()
+                _aiState.value = when {
+                    kind == AiTransformKind.ACTION_ITEMS && parseActionItems(trimmed).isEmpty() ->
+                        AiUiState.Failure(kind, "No action items found in this note", quota = false)
+                    trimmed.isEmpty() -> AiUiState.Failure(kind, "The model returned nothing — try again", quota = false)
+                    else -> AiUiState.Preview(kind, trimmed)
+                }
+            }.onFailure { e ->
+                val quota = e is AiQuotaExceededException
+                _aiState.value = AiUiState.Failure(
+                    kind = kind,
+                    message = if (quota) "Daily AI allowance used up — add your own key in Settings" else "AI request failed — try again",
+                    quota = quota,
+                )
+            }
+        }
+    }
+
+    /** Confirmed preview → blocks. Each apply is a single undo entry. */
+    fun applyAiResult() {
+        val preview = _aiState.value as? AiUiState.Preview ?: return
+        when (preview.kind) {
+            AiTransformKind.SUMMARIZE -> {
+                val quoteBlocks = summaryLines(preview.text).map { line ->
+                    TextBlock(kind = TextBlockKind.QUOTE).apply { state.setMarkdown(line) }
+                }
+                // Below a leading title, above everything else.
+                val index = if ((editor.blocks.firstOrNull() as? TextBlock)?.kind == TextBlockKind.HEADING1) 1 else 0
+                editor.insertBlocksAt(index, quoteBlocks)
+            }
+            AiTransformKind.ACTION_ITEMS -> {
+                val todos = parseActionItems(preview.text).map { item ->
+                    TextBlock(kind = TextBlockKind.TODO).apply { state.setMarkdown(item) }
+                }
+                editor.insertBlocksAt(editor.blocks.size, todos)
+            }
+            AiTransformKind.TITLE -> {
+                val title = cleanTitle(preview.text)
+                val first = editor.blocks.firstOrNull() as? TextBlock
+                if (first?.kind == TextBlockKind.HEADING1) {
+                    editor.recordSnapshot()
+                    first.state.setMarkdown(title)
+                    editor.notifyStructuralChange()
+                } else {
+                    editor.insertBlocksAt(
+                        0,
+                        listOf(TextBlock(kind = TextBlockKind.HEADING1).apply { state.setMarkdown(title) }),
+                    )
+                }
+            }
+        }
+        _aiState.value = AiUiState.Idle
+    }
+
+    fun dismissAi() {
+        _aiState.value = AiUiState.Idle
     }
 
     /** Refresh cached page titles from the child notes (they may have changed). */

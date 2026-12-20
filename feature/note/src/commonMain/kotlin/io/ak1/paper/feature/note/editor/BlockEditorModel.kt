@@ -592,6 +592,14 @@ class BlockEditorState {
         notifyStructuralChange()
     }
 
+    /** Insert [newBlocks] at [index] as one undoable structural change. */
+    fun insertBlocksAt(index: Int, newBlocks: List<ProtoBlock>) {
+        if (newBlocks.isEmpty()) return
+        recordSnapshot()
+        blocks.addAll(index.coerceIn(0, blocks.size), newBlocks)
+        notifyStructuralChange()
+    }
+
     fun removeBlock(block: ProtoBlock) {
         val index = indexOf(block)
         if (index < 0) return

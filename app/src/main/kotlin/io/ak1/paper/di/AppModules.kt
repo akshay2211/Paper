@@ -1,6 +1,8 @@
 package io.ak1.paper.di
 
 import io.ak1.paper.data.di.dataModule
+import io.ak1.paper.domain.ai.AiService
+import io.ak1.paper.domain.ai.NoOpAiService
 import io.ak1.paper.domain.sync.NoOpSyncBackend
 import io.ak1.paper.domain.sync.SyncBackend
 import io.ak1.paper.feature.home.homeModule
@@ -16,6 +18,8 @@ val utilsModule = module {
 
 val syncModule = module {
     single<SyncBackend> { NoOpSyncBackend }
+    // Open-source default; local modules override with real implementations.
+    single<AiService> { NoOpAiService }
 }
 
 // Local-only modules load last so they may override the no-op defaults.

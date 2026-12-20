@@ -59,8 +59,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -213,6 +215,9 @@ fun BlockEditorScreen(
     val listState = rememberLazyListState()
     val dragState = remember { DragDropState(listState) { from, to -> editor.moveBlock(from, to) } }
     var showOptionsSheet by remember { mutableStateOf(false) }
+    var showAiSheet by remember { mutableStateOf(false) }
+    val aiAvailable by viewModel.aiAvailable.collectAsState()
+    val aiState by viewModel.aiState.collectAsState()
     val (showDeleteDialog, setShowDeleteDialog) = remember { mutableStateOf(false) }
     // A page pending deletion, plus its direct sub-page count (drives whether
     // the keep-or-delete choice is offered).
@@ -242,7 +247,17 @@ fun BlockEditorScreen(
                 },
             )
         },
-        bottomBar = { BlockToolbar(editor, onAddMedia = { showOptionsSheet = true }) },
+        bottomBar = {
+            BlockToolbar(
+                editor = editor,
+                onAddMedia = { showOptionsSheet = true },
+                onAi = if (aiAvailable) {
+                    { showAiSheet = true }
+                } else {
+                    null
+                },
+            )
+        },
     ) { padding ->
         if (loading) {
             Box(modifier = Modifier.padding(padding).fillMaxSize())
@@ -317,7 +332,10 @@ fun BlockEditorScreen(
                                 SlashCommandId.QUOTE -> editor.setKind(block, TextBlockKind.QUOTE)
                                 SlashCommandId.CODE -> editor.setKind(block, TextBlockKind.CODE)
                                 SlashCommandId.DIVIDER -> editor.insertAfterFocused(DividerBlock())
-                                SlashCommandId.PAGE -> scope.launch { onOpenPage(viewModel.createPage()) }
+                                SlashCommandId.PAGE -> scope.launch {
+                                    val childId = viewModel.createPage()
+                                    withContext(Dispatchers.Main.immediate) { onOpenPage(childId) }
+                                }
                                 SlashCommandId.DOODLE -> onOpenDoodle(null)
                                 SlashCommandId.IMAGE -> showOptionsSheet = true
                             }
@@ -402,7 +420,35 @@ fun BlockEditorScreen(
                 },
                 onAddPage = {
                     showOptionsSheet = false
-                    scope.launch { onOpenPage(viewModel.createPage()) }
+                    scope.launch {
+                        val childId = viewModel.createPage()
+                        // Resume explicitly on Main before navigating: the
+                        // suspend hop crosses Room's executor, and NavController
+                        // must only ever be touched on the main thread.
+                        withContext(Dispatchers.Main.immediate) { onOpenPage(childId) }
+                    }
+                },
+            )
+        }
+    }
+
+    if (showAiSheet) {
+        ModalBottomSheet(
+            onDismissRequest = {
+                showAiSheet = false
+                viewModel.dismissAi()
+            },
+        ) {
+            AiSheetContent(
+                state = aiState,
+                onRun = { viewModel.runAiTransform(it) },
+                onApply = {
+                    viewModel.applyAiResult()
+                    showAiSheet = false
+                },
+                onDiscard = {
+                    viewModel.dismissAi()
+                    showAiSheet = false
                 },
             )
         }
@@ -1197,7 +1243,11 @@ private val UnderlineStyle = SpanStyle(textDecoration = TextDecoration.Underline
 private val StrikeStyle = SpanStyle(textDecoration = TextDecoration.LineThrough)
 
 @Composable
-private fun BlockToolbar(editor: BlockEditorState, onAddMedia: () -> Unit) {
+private fun BlockToolbar(
+    editor: BlockEditorState,
+    onAddMedia: () -> Unit,
+    onAi: (() -> Unit)? = null,
+) {
     val focused = editor.focusedTextBlock
     val span = focused?.state?.currentSpanStyle
 
@@ -1212,6 +1262,7 @@ private fun BlockToolbar(editor: BlockEditorState, onAddMedia: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ChipButton("+", false, contentDescription = "Note options", onClick = onAddMedia)
+        if (onAi != null) ChipButton("✨", false, contentDescription = "AI", onClick = onAi)
         ChipButton("↶", editor.canUndo) { editor.undo() }
         ChipDivider()
         ChipButton("☑", focused?.kind == TextBlockKind.TODO) { editor.convertFocused(TextBlockKind.TODO) }
