@@ -1,5 +1,7 @@
 package io.ak1.paper.di
 
+import io.ak1.paper.domain.ai.AiService
+import io.ak1.paper.domain.ai.NoOpAiService
 import io.ak1.paper.domain.sync.NoOpSyncBackend
 import io.ak1.paper.domain.sync.SyncBackend
 import io.ak1.paper.feature.home.homeModule
@@ -17,6 +19,9 @@ val utilsModule = module {
 
 val syncModule = module {
     single<SyncBackend> { NoOpSyncBackend }
+    // Like SyncBackend: the open-source default; local modules override with
+    // real implementations (server proxy / bring-your-own key).
+    single<AiService> { NoOpAiService }
 }
 
 /** Storage bindings: Room + DataStore on desktop/iOS, in-memory on the web. */
