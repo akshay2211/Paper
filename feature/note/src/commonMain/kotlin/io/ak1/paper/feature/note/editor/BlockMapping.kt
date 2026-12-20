@@ -23,7 +23,7 @@ internal fun BlockType.toTextKind(): TextBlockKind? = when (this) {
     BlockType.TODO -> TextBlockKind.TODO
     BlockType.BULLET -> TextBlockKind.BULLET
     BlockType.NUMBERED -> TextBlockKind.NUMBERED
-    BlockType.DIVIDER, BlockType.IMAGE, BlockType.DOODLE -> null
+    BlockType.DIVIDER, BlockType.IMAGE, BlockType.DOODLE, BlockType.PAGE -> null
 }
 
 internal fun NoteBlock.toProto(): ProtoBlock = when (type) {
