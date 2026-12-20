@@ -3,6 +3,7 @@
 package io.ak1.paper.feature.home
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,8 +13,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -46,6 +47,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.material3.Surface
 import io.ak1.paper.core.designsystem.colorArray
 import io.ak1.paper.core.ui.NotesListComponent
 import io.ak1.paper.core.ui.PaperIconButton
@@ -131,8 +134,22 @@ fun HomeScreen(
                         homeViewModel.onEvent(HomeEvent.SelectFolder(folderId))
                         scope.launch { drawerState.close() }
                     },
-                    onCreate = { folderDialog = FolderDialog.Create },
-                    onManage = { folderDialog = FolderDialog.Manage(it) },
+                    // Dialogs open over the list, not the drawer — and only
+                    // after the close animation settles: opening a second
+                    // window mid-animation can strand the first window's
+                    // frame clock (visible as a permanent busy state in tests).
+                    onCreate = {
+                        scope.launch {
+                            drawerState.close()
+                            folderDialog = FolderDialog.Create
+                        }
+                    },
+                    onManage = { folder ->
+                        scope.launch {
+                            drawerState.close()
+                            folderDialog = FolderDialog.Manage(folder)
+                        }
+                    },
                 )
             }
         },
@@ -215,23 +232,44 @@ fun HomeScreen(
             },
             onDelete = { folderDialog = FolderDialog.ConfirmDelete(dialog.folder) },
         )
-        is FolderDialog.ConfirmDelete -> AlertDialog(
-            onDismissRequest = { folderDialog = null },
-            title = { Text(stringResource(Res.string.delete_folder)) },
-            text = { Text(stringResource(Res.string.delete_folder_message)) },
-            confirmButton = {
+        is FolderDialog.ConfirmDelete -> PaperDialog(onDismiss = { folderDialog = null }) {
+            Text(
+                text = stringResource(Res.string.delete_folder),
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Text(
+                text = stringResource(Res.string.delete_folder_message),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextButton(onClick = { folderDialog = null }) { Text("Cancel") }
                 TextButton(
                     onClick = {
                         homeViewModel.onEvent(HomeEvent.DeleteFolder(dialog.folder.id))
                         folderDialog = null
                     },
                 ) { Text("Delete") }
-            },
-            dismissButton = {
-                TextButton(onClick = { folderDialog = null }) { Text("Cancel") }
-            },
-        )
+            }
+        }
         null -> {}
+    }
+}
+
+/**
+ * Plain window dialog (ui.window.Dialog + Surface), the same construction the
+ * editor's delete confirmation uses — unlike material3 AlertDialog it stays
+ * test-idle under Robolectric.
+ */
+@Composable
+private fun PaperDialog(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
+            Column(modifier = Modifier.padding(20.dp), content = content)
+        }
     }
 }
 
@@ -311,28 +349,24 @@ private fun FolderNameDialog(
     onDelete: (() -> Unit)? = null,
 ) {
     var name by remember { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                singleLine = true,
-                label = { Text(stringResource(Res.string.folder_name_hint)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { if (name.isNotBlank()) onApply(name) }) { Text("Save") }
-        },
-        dismissButton = {
-            Row {
-                if (onDelete != null) {
-                    TextButton(onClick = onDelete) { Text(stringResource(Res.string.delete_folder)) }
-                }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+    PaperDialog(onDismiss = onDismiss) {
+        Text(text = title, style = MaterialTheme.typography.headlineSmall)
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            singleLine = true,
+            label = { Text(stringResource(Res.string.folder_name_hint)) },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            if (onDelete != null) {
+                TextButton(onClick = onDelete) { Text(stringResource(Res.string.delete_folder)) }
             }
-        },
-    )
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = { if (name.isNotBlank()) onApply(name) }) { Text("Save") }
+        }
+    }
 }
