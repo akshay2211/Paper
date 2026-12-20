@@ -43,6 +43,11 @@ data class NoteEntity(
 ) : ParentEntity() {
     @PrimaryKey
     var noteId: String = newId()
+
+    // Schema v10: nested pages. Null for a root note; set to the containing
+    // note's id when this note is a sub-page. Synced like description.
+    @ColumnInfo(defaultValue = "NULL")
+    var parentNoteId: String? = null
 }
 
 @Entity(tableName = "doodle_table", indices = [Index(value = ["doodleid"], unique = true)])

@@ -54,8 +54,23 @@ class NotesRepositoryImpl(
         blockDao.tombstoneUnsyncedQuietlyByNote(noteId, now)
     }
 
+    override suspend fun childNoteIds(parentNoteId: String): List<String> =
+        noteDao.childNoteIds(parentNoteId)
+
+    override suspend fun reparentChildrenToRoot(parentNoteId: String) = withContext(NonCancellable) {
+        noteDao.reparentChildrenToRoot(parentNoteId, Clock.System.now().toEpochMilliseconds())
+    }
+
+    // Depth-first so a child is always removed before its parent. The tree is
+    // walked locally (this device drives the whole subtree delete); each node
+    // tombstones through delete(), which the sync engine propagates per-row.
+    override suspend fun deleteSubtree(noteId: String): Unit = withContext(NonCancellable) {
+        noteDao.childNoteIds(noteId).forEach { deleteSubtree(it) }
+        delete(noteId)
+    }
+
     override fun observeNotes(): Flow<List<NoteWithDoodleAndImage>> =
-        noteDao.getAllNotesByFolderId(DEFAULT_FOLDER_ID).map { rows -> rows.map { it.toDomain() } }
+        noteDao.getRootNotesByFolderId(DEFAULT_FOLDER_ID).map { rows -> rows.map { it.toDomain() } }
 
     override fun getNotesBySearch(query: String): Flow<List<NoteWithDoodleAndImage>> =
         noteDao.getNotesBySearch(query).map { rows -> rows.map { it.toDomain() } }

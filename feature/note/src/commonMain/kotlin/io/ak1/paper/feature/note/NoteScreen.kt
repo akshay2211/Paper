@@ -162,6 +162,8 @@ fun NoteScreen(
                     showOptionsSheet = false
                     onOpenImage(chooser)
                 },
+                // Nested pages are a block-editor feature; the legacy screen is unrouted.
+                onAddPage = { showOptionsSheet = false },
             )
         }
     }

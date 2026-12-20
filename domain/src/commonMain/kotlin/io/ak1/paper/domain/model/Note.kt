@@ -16,6 +16,8 @@ data class Note(
     val noteId: String = newId(),
     val folderId: String,
     val description: String,
+    /** Parent note when this note is a nested sub-page; null for a root note. */
+    val parentNoteId: String? = null,
     val createdOn: Long = now(),
     val updatedOn: Long = now(),
 )

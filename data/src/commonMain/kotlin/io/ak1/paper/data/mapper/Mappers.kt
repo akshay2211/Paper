@@ -15,6 +15,7 @@ internal fun NoteEntity.toDomain(): Note = Note(
     noteId = noteId,
     folderId = folderId,
     description = description,
+    parentNoteId = parentNoteId,
     createdOn = createdOn,
     updatedOn = updatedOn,
 )
@@ -24,6 +25,7 @@ internal fun Note.toEntity(): NoteEntity = NoteEntity(
     description = description,
 ).also {
     it.noteId = noteId
+    it.parentNoteId = parentNoteId
     it.createdOn = createdOn
     it.updatedOn = updatedOn
 }

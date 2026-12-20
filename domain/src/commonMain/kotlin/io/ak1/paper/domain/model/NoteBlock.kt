@@ -25,6 +25,7 @@ enum class BlockType(val wire: String) {
     DIVIDER("divider"),
     IMAGE("image"),
     DOODLE("doodle"),
+    PAGE("page"),
     ;
 
     companion object {
@@ -36,7 +37,9 @@ enum class BlockType(val wire: String) {
  * One content block of a note. Text kinds carry [markdown] (inline spans in
  * Markdown, the same dialect the legacy note body uses); TODO adds [checked];
  * list kinds add [indent]; IMAGE/DOODLE reference their media row via
- * [mediaId] and carry the user-set [widthFraction].
+ * [mediaId] and carry the user-set [widthFraction]. PAGE (a nested sub-page)
+ * reuses [mediaId] for the child note's id and [markdown] for its cached
+ * display title — so it needs no new column and no payload migration.
  */
 data class NoteBlock(
     val blockId: String = Uuid.random().toString(),

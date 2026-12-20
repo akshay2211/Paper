@@ -17,7 +17,7 @@ import io.ak1.paper.data.entity.NoteEntity
 internal const val DATABASE_NAME = "database-paper"
 
 @Database(
-    version = 9,
+    version = 10,
     entities = [NoteEntity::class, DoodleEntity::class, ImageEntity::class, FolderEntity::class, BlockEntity::class],
     autoMigrations = [
         AutoMigration(from = 3, to = 4, spec = AppDatabase.MIGRATION_3_4::class),
@@ -33,6 +33,8 @@ internal const val DATABASE_NAME = "database-paper"
         AutoMigration(from = 7, to = 8),
         // v9: image blob-transfer flag — pure addition with default.
         AutoMigration(from = 8, to = 9),
+        // v10: notes.parentNoteId (nested pages) — nullable addition, no spec.
+        AutoMigration(from = 9, to = 10),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)

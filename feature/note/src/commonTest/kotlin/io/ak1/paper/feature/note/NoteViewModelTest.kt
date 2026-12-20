@@ -45,6 +45,15 @@ private class FakeNotesRepository : NotesRepository {
 
     override fun getNoteByFlow(noteId: String): Flow<NoteWithDoodleAndImage?> =
         notes.map { list -> list.find { it.note.noteId == noteId } }
+
+    override suspend fun childNoteIds(parentNoteId: String): List<String> =
+        notes.value.filter { it.note.parentNoteId == parentNoteId }.map { it.note.noteId }
+
+    override suspend fun reparentChildrenToRoot(parentNoteId: String) {}
+
+    override suspend fun deleteSubtree(noteId: String) {
+        deleted += noteId
+    }
 }
 
 private class FakeUndoableNoteDeletion : UndoableNoteDeletion {

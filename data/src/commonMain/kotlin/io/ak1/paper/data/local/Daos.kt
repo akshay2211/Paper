@@ -83,9 +83,21 @@ interface NoteDao {
     @Query("SELECT * FROM notes_table WHERE folderId = :id AND deleted = 0 ORDER BY updatedOn DESC")
     fun getAllNotesByFolderId(id: String): Flow<List<NoteWithRelations>>
 
+    // Home shows root notes only; sub-pages (parentNoteId set) are reached
+    // through their parent's PAGE block, not the top-level list.
+    @Transaction
+    @Query("SELECT * FROM notes_table WHERE folderId = :id AND parentNoteId IS NULL AND deleted = 0 ORDER BY updatedOn DESC")
+    fun getRootNotesByFolderId(id: String): Flow<List<NoteWithRelations>>
+
     @Transaction
     @Query("SELECT * FROM notes_table WHERE description LIKE '%' || :query || '%' AND deleted = 0 ORDER BY updatedOn DESC")
     fun getNotesBySearch(query: String): Flow<List<NoteWithRelations>>
+
+    @Query("SELECT noteId FROM notes_table WHERE parentNoteId = :parentId AND deleted = 0")
+    suspend fun childNoteIds(parentId: String): List<String>
+
+    @Query("UPDATE notes_table SET parentNoteId = NULL, pendingSync = 1, updatedOn = :now WHERE parentNoteId = :parentId AND deleted = 0")
+    suspend fun reparentChildrenToRoot(parentId: String, now: Long)
 
     @Query("SELECT syncedRevision FROM notes_table WHERE noteId = :id")
     suspend fun getSyncedRevision(id: String): Long?

@@ -54,9 +54,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -87,6 +89,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -194,16 +197,22 @@ fun BlockEditorScreen(
     onOpenDoodle: (doodleId: String?) -> Unit,
     onOpenImage: (ImageChooserType) -> Unit,
     onOpenPreview: (index: Int) -> Unit,
+    onOpenPage: (childNoteId: String) -> Unit,
     backPress: () -> Unit,
 ) {
     val viewModel = koinViewModel<BlockEditorViewModel>(parameters = { parametersOf(noteId) })
     val loading by viewModel.loading.collectAsState()
     val media by viewModel.media.collectAsState()
     val editor = viewModel.editor
+    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val dragState = remember { DragDropState(listState) { from, to -> editor.moveBlock(from, to) } }
     var showOptionsSheet by remember { mutableStateOf(false) }
     val (showDeleteDialog, setShowDeleteDialog) = remember { mutableStateOf(false) }
+    // A page pending deletion, plus its direct sub-page count (drives whether
+    // the keep-or-delete choice is offered).
+    var pagePendingDelete by remember { mutableStateOf<PageBlock?>(null) }
+    var pendingSubPageCount by remember { mutableStateOf(0) }
 
     fun saveAndExit() {
         viewModel.flush()
@@ -256,6 +265,11 @@ fun BlockEditorScreen(
             }
         }
 
+        // Re-read child-note titles for any page blocks whenever the editor is
+        // (re)composed with content loaded — covers returning from a sub-page
+        // whose title the user just changed.
+        LaunchedEffect(Unit) { viewModel.refreshPageTitles() }
+
         val numbers = editor.orderedNumbers()
         LazyColumn(
             state = listState,
@@ -305,6 +319,18 @@ fun BlockEditorScreen(
                         modifier = itemModifier,
                     )
                     is DividerBlock -> DividerBlockItem(editor, block, itemModifier)
+                    is PageBlock -> PageBlockItem(
+                        block = block,
+                        onOpen = { block.childNoteId?.let(onOpenPage) },
+                        onRequestDelete = {
+                            scope.launch {
+                                pendingSubPageCount =
+                                    block.childNoteId?.let { viewModel.subPageCount(it) } ?: 0
+                                pagePendingDelete = block
+                            }
+                        },
+                        modifier = itemModifier,
+                    )
                 }
             }
         }
@@ -348,9 +374,90 @@ fun BlockEditorScreen(
                     showOptionsSheet = false
                     onOpenImage(chooser)
                 },
+                onAddPage = {
+                    showOptionsSheet = false
+                    scope.launch { onOpenPage(viewModel.createPage()) }
+                },
             )
         }
     }
+
+    pagePendingDelete?.let { page ->
+        PageDeleteDialog(
+            subPageCount = pendingSubPageCount,
+            onDismiss = { pagePendingDelete = null },
+            onKeep = {
+                viewModel.deletePage(page, keepChildren = true)
+                pagePendingDelete = null
+            },
+            onDelete = {
+                viewModel.deletePage(page, keepChildren = false)
+                pagePendingDelete = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun PageBlockItem(
+    block: PageBlock,
+    onOpen: () -> Unit,
+    onRequestDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.06f))
+            .clickable(onClick = onOpen)
+            .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = "📄", fontSize = 18.sp, modifier = Modifier.padding(end = 10.dp))
+        Text(
+            text = block.title.ifBlank { "Untitled" },
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        PaperIconButton(icon = Res.drawable.ic_trash, contentDescription = "Remove page", onClick = onRequestDelete)
+    }
+}
+
+@Composable
+private fun PageDeleteDialog(
+    subPageCount: Int,
+    onDismiss: () -> Unit,
+    onKeep: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete page") },
+        text = {
+            Text(
+                if (subPageCount > 0) {
+                    "This page has $subPageCount sub-page${if (subPageCount == 1) "" else "s"}. " +
+                        "Keep them as top-level notes, or delete everything?"
+                } else {
+                    "Delete this page?"
+                },
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDelete) { Text(if (subPageCount > 0) "Delete all" else "Delete") }
+        },
+        dismissButton = {
+            Row {
+                if (subPageCount > 0) TextButton(onClick = onKeep) { Text("Keep sub-pages") }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
+        },
+    )
 }
 
 // ---------------------------------------------------------------------------

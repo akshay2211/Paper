@@ -17,9 +17,11 @@ import androidx.compose.ui.unit.dp
 import io.ak1.paper.core.ui.generated.resources.Res
 import io.ak1.paper.core.ui.generated.resources.add_doodle
 import io.ak1.paper.core.ui.generated.resources.add_image
+import io.ak1.paper.core.ui.generated.resources.add_page
 import io.ak1.paper.core.ui.generated.resources.ic_camera
 import io.ak1.paper.core.ui.generated.resources.ic_doodle
 import io.ak1.paper.core.ui.generated.resources.ic_image
+import io.ak1.paper.core.ui.generated.resources.ic_text
 import io.ak1.paper.core.ui.generated.resources.take_photo
 import io.ak1.paper.domain.model.ImageChooserType
 import io.ak1.paper.feature.note.platform.rememberMediaCaptureActions
@@ -42,10 +44,12 @@ private class Menu(
 fun NoteOptionsSheet(
     onAddDoodle: () -> Unit,
     onAddImage: (ImageChooserType) -> Unit,
+    onAddPage: () -> Unit,
 ) {
     val capture = rememberMediaCaptureActions(onAddImage)
 
     val list = buildList {
+        add(Menu(Res.drawable.ic_text, Res.string.add_page, onAddPage))
         capture.takePhoto?.let { add(Menu(Res.drawable.ic_camera, Res.string.take_photo, it)) }
         capture.pickImage?.let { add(Menu(Res.drawable.ic_image, Res.string.add_image, it)) }
         add(Menu(Res.drawable.ic_doodle, Res.string.add_doodle, onAddDoodle))

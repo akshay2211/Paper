@@ -30,7 +30,7 @@ class SyncLocalStoreImpl(
 
     override suspend fun dirtyNotes(): List<SyncNote> =
         syncDao.dirtyNotes().map {
-            SyncNote(it.noteId, it.folderId, it.description, it.createdOn, it.updatedOn, it.deleted)
+            SyncNote(it.noteId, it.folderId, it.description, it.parentNoteId, it.createdOn, it.updatedOn, it.deleted)
         }
 
     override suspend fun dirtyDoodles(): List<SyncDoodle> =
@@ -98,6 +98,7 @@ class SyncLocalStoreImpl(
             syncDao.upsertNote(
                 NoteEntity(folderId = row.folderId, description = row.description).also {
                     it.noteId = row.noteId
+                    it.parentNoteId = row.parentNoteId
                     it.createdOn = row.createdOn
                     it.updatedOn = row.updatedOn
                     it.deleted = false

@@ -151,6 +151,74 @@ class SyncLocalStoreTest {
         assertTrue(store().dirtyNotes().isEmpty())
     }
 
+    // ---- nested pages (schema v10) ----
+
+    private fun child(id: String, parent: String, updatedOn: Long = 100) =
+        Note(noteId = id, folderId = DEFAULT_FOLDER_ID, description = "", parentNoteId = parent, updatedOn = updatedOn)
+
+    @Test
+    fun observeNotesShowsRootsOnly() = runTest {
+        val repo = notesRepo()
+        repo.create(note("root"))
+        repo.create(child("sub", parent = "root"))
+
+        assertEquals(listOf("root"), repo.observeNotes().first().map { it.note.noteId })
+    }
+
+    @Test
+    fun childNoteIdsReturnsDirectChildrenOnly() = runTest {
+        val repo = notesRepo()
+        repo.create(note("root"))
+        repo.create(child("a", parent = "root"))
+        repo.create(child("b", parent = "root"))
+        repo.create(child("grand", parent = "a"))
+
+        assertEquals(setOf("a", "b"), repo.childNoteIds("root").toSet())
+        assertEquals(listOf("grand"), repo.childNoteIds("a"))
+    }
+
+    @Test
+    fun reparentChildrenPromotesThemToRoot() = runTest {
+        val repo = notesRepo()
+        repo.create(note("root"))
+        repo.create(child("sub", parent = "root"))
+
+        repo.reparentChildrenToRoot("root")
+
+        assertEquals(setOf("root", "sub"), repo.observeNotes().first().map { it.note.noteId }.toSet())
+        assertNull(repo.getNote("sub")?.note?.parentNoteId)
+        assertTrue(store().dirtyNotes().any { it.noteId == "sub" && it.parentNoteId == null })
+    }
+
+    @Test
+    fun deleteSubtreeRemovesWholeTreeButNotParent() = runTest {
+        val repo = notesRepo()
+        repo.create(note("root"))
+        repo.create(child("sub", parent = "root"))
+        repo.create(child("grand", parent = "sub"))
+
+        repo.deleteSubtree("sub")
+
+        assertNotNull(repo.getNote("root"))
+        assertNull(repo.getNote("sub"))
+        assertNull(repo.getNote("grand"))
+    }
+
+    @Test
+    fun parentNoteIdSyncsBothDirections() = runTest {
+        val repo = notesRepo()
+        repo.create(child("sub", parent = "root"))
+        assertEquals("root", store().dirtyNotes().single { it.noteId == "sub" }.parentNoteId)
+
+        store().applyRemoteNote(
+            SyncNote(
+                "s2", DEFAULT_FOLDER_ID, "server child", parentNoteId = "root",
+                createdOn = 1, updatedOn = 50, deleted = false, revision = 7,
+            ),
+        )
+        assertEquals("root", repo.getNote("s2")?.note?.parentNoteId)
+    }
+
     // ---- image blob queue (schema v9) ----
 
     private suspend fun seedImage(id: String, uri: String): ImageEntity {

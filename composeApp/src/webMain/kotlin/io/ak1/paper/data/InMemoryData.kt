@@ -58,8 +58,27 @@ class InMemoryNotesRepository(
         notes.update { it - noteId }
     }
 
+    override suspend fun childNoteIds(parentNoteId: String): List<String> =
+        notes.value.values.filter { it.parentNoteId == parentNoteId }.map { it.noteId }
+
+    override suspend fun reparentChildrenToRoot(parentNoteId: String) {
+        notes.update { all ->
+            all.mapValues { (_, note) ->
+                if (note.parentNoteId == parentNoteId) note.copy(parentNoteId = null) else note
+            }
+        }
+    }
+
+    override suspend fun deleteSubtree(noteId: String) {
+        childNoteIds(noteId).forEach { deleteSubtree(it) }
+        delete(noteId)
+    }
+
+    // Home shows root notes only; sub-pages are reached through their parent.
     override fun observeNotes(): Flow<List<NoteWithDoodleAndImage>> =
-        joined().map { list -> list.sortedByDescending { it.note.updatedOn } }
+        joined().map { list ->
+            list.filter { it.note.parentNoteId == null }.sortedByDescending { it.note.updatedOn }
+        }
 
     override fun getNotesBySearch(query: String): Flow<List<NoteWithDoodleAndImage>> =
         joined().map { list ->

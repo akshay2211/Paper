@@ -38,6 +38,11 @@ internal fun NoteBlock.toProto(): ProtoBlock = when (type) {
         it.orderKey = orderKey
     }
     BlockType.DIVIDER -> DividerBlock(id = blockId).also { it.orderKey = orderKey }
+    BlockType.PAGE -> PageBlock(id = blockId).also {
+        it.childNoteId = mediaId
+        it.title = markdown
+        it.orderKey = orderKey
+    }
     else -> TextBlock(
         id = blockId,
         kind = type.toTextKind() ?: TextBlockKind.PARAGRAPH,
@@ -67,6 +72,7 @@ internal fun ProtoBlock.toDomain(noteId: String, createdOn: Long?): NoteBlock {
         is ImageBlock -> base.copy(type = BlockType.IMAGE, mediaId = mediaId, widthFraction = widthFraction)
         is DoodleBlock -> base.copy(type = BlockType.DOODLE, mediaId = mediaId, widthFraction = widthFraction)
         is DividerBlock -> base.copy(type = BlockType.DIVIDER)
+        is PageBlock -> base.copy(type = BlockType.PAGE, mediaId = childNoteId, markdown = title)
     }
     return if (createdOn != null) typed.copy(createdOn = createdOn) else typed
 }

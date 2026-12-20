@@ -85,6 +85,9 @@ class BlockEditorViewModel(
     /** Last description written back to the note row (legacy compatibility). */
     private var lastDerived: String? = null
 
+    /** This note's parent (if it is a sub-page), preserved across write-backs. */
+    private var parentNoteId: String? = null
+
     /** Set once the note is deleted/discarded — no further persists may run. */
     private var noteDeleted = false
 
@@ -99,7 +102,10 @@ class BlockEditorViewModel(
     init {
         viewModelScope.launch {
             blocksRepository.ensureBlocks(noteId)
-            lastDerived = notesRepository.getNote(noteId)?.note?.description
+            notesRepository.getNote(noteId)?.note?.let {
+                lastDerived = it.description
+                parentNoteId = it.parentNoteId
+            }
             val stored = blocksRepository.getBlocks(noteId)
             lastSaved = stored.associateBy { it.blockId }
             editor.blocks.addAll(stored.map { it.toProto() })
@@ -118,6 +124,7 @@ class BlockEditorViewModel(
 
             notesRepository.getNoteByFlow(noteId).collect { note ->
                 noteSnapshot = note
+                note?.note?.parentNoteId?.let { parentNoteId = it }
                 _media.value = buildMap {
                     note?.doodleList?.forEach {
                         put(it.doodleId, MediaRef(it.uri, isDoodle = true, rawText = it.rawText))
@@ -171,6 +178,7 @@ class BlockEditorViewModel(
         when (block) {
             is TextBlock -> block.state.annotatedString.text.isNotBlank()
             is MediaBlock -> true
+            is PageBlock -> true
             is DividerBlock -> false
         }
     }
@@ -238,6 +246,9 @@ class BlockEditorViewModel(
                 noteId = noteId,
                 folderId = existing?.folderId ?: DEFAULT_FOLDER_ID,
                 description = derived,
+                // Preserve the hierarchy: rebuilding the row from scratch would
+                // otherwise null out a sub-page's parent on every text save.
+                parentNoteId = existing?.parentNoteId ?: parentNoteId,
                 createdOn = existing?.createdOn ?: Clock.System.now().toEpochMilliseconds(),
                 updatedOn = Clock.System.now().toEpochMilliseconds(),
             ),
@@ -245,10 +256,78 @@ class BlockEditorViewModel(
         lastDerived = derived
     }
 
+    /**
+     * Create a sub-page: a child note parented to this one (inheriting the
+     * folder), plus a PAGE block that opens it. Returns the child id so the
+     * caller can navigate in. The parent row is materialised first so the
+     * block always references a note that exists.
+     */
+    suspend fun createPage(): String {
+        val folder = noteSnapshot?.note?.folderId ?: DEFAULT_FOLDER_ID
+        if (noteSnapshot?.note == null) {
+            notesRepository.create(
+                Note(noteId = noteId, folderId = folder, description = "", parentNoteId = parentNoteId),
+            )
+        }
+        val child = Note(folderId = folder, description = "", parentNoteId = noteId)
+        notesRepository.create(child)
+        editor.insertAfterFocused(PageBlock().also { it.childNoteId = child.noteId })
+        return child.noteId
+    }
+
+    /** Direct sub-pages of [childNoteId] — drives the keep/delete delete prompt. */
+    suspend fun subPageCount(childNoteId: String): Int =
+        notesRepository.childNoteIds(childNoteId).size
+
+    /**
+     * Remove a page block and dispose of the child note. [keepChildren] promotes
+     * the child's own sub-pages to root notes before deleting it; otherwise the
+     * whole subtree is deleted.
+     */
+    fun deletePage(block: PageBlock, keepChildren: Boolean) {
+        val childId = block.childNoteId
+        editor.removeBlock(block)
+        if (childId == null) return
+        persistScope.launch {
+            if (keepChildren) {
+                notesRepository.reparentChildrenToRoot(childId)
+                notesRepository.delete(childId)
+            } else {
+                notesRepository.deleteSubtree(childId)
+            }
+        }
+    }
+
+    /** Refresh cached page titles from the child notes (they may have changed). */
+    fun refreshPageTitles() {
+        viewModelScope.launch {
+            val pages = editor.blocks.filterIsInstance<PageBlock>()
+            if (pages.isEmpty()) return@launch
+            var changed = false
+            pages.forEach { page ->
+                val child = page.childNoteId?.let { notesRepository.getNote(it) }
+                val title = pageTitleOf(child?.note?.description.orEmpty())
+                if (title != page.title) {
+                    page.title = title
+                    changed = true
+                }
+            }
+            if (changed) persistSoon()
+        }
+    }
+
     override fun onCleared() {
         typingJob?.cancel()
         persistScope.launch { persist() }.invokeOnCompletion { persistScope.cancel() }
     }
+}
+
+/** First non-blank line of a note's description, stripped of block markers. */
+internal fun pageTitleOf(description: String): String {
+    val line = description.lineSequence().map { it.trim() }.firstOrNull { it.isNotBlank() } ?: return ""
+    return line.trimStart('#', '>', '-', '*', ' ')
+        .removePrefix("[x]").removePrefix("[ ]").removePrefix("1.")
+        .trim()
 }
 
 /** Markdown-ish flattening of text blocks for the legacy description field. */

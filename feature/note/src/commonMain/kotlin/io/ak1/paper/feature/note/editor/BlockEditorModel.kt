@@ -88,6 +88,18 @@ class DividerBlock(override val id: String = newId()) : ProtoBlock {
     override var orderKey: String = ""
 }
 
+/**
+ * A nested sub-page: tapping it opens [childNoteId] as its own note. [title]
+ * is the child's cached display title. Both persist on the backing NoteBlock
+ * (mediaId / markdown) — no new column, no payload migration.
+ */
+@Stable
+class PageBlock(override val id: String = newId()) : ProtoBlock {
+    var childNoteId: String? = null
+    var title by mutableStateOf("")
+    override var orderKey: String = ""
+}
+
 data class FocusRequest(val blockId: String, val cursor: Int)
 
 /**

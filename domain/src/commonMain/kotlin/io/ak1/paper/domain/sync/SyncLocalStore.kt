@@ -12,6 +12,7 @@ data class SyncNote(
     val noteId: String,
     val folderId: String,
     val description: String,
+    val parentNoteId: String? = null,
     val createdOn: Long,
     val updatedOn: Long,
     val deleted: Boolean,

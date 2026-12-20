@@ -89,6 +89,7 @@ fun RootComponent(startNoteId: String? = null) {
                         onOpenPreview = { index ->
                             navController.navigate(PreviewRoute(route.noteId, index))
                         },
+                        onOpenPage = { childNoteId -> navController.navigate(NoteRoute(childNoteId)) },
                         backPress = { navController.navigateUp() },
                     )
                 }
@@ -116,6 +117,7 @@ fun RootComponent(startNoteId: String? = null) {
                         onOpenPreview = { index ->
                             navController.navigate(PreviewRoute(BLOCK_LAB_NOTE_ID, index))
                         },
+                        onOpenPage = { childNoteId -> navController.navigate(NoteRoute(childNoteId)) },
                         backPress = { navController.navigateUp() },
                     )
                 }
