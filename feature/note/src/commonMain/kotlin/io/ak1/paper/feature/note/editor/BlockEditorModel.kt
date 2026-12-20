@@ -468,6 +468,76 @@ class BlockEditorState {
         notifyStructuralChange()
     }
 
+    // -----------------------------------------------------------------------
+    // Slash (/) command menu. The trigger lives in the focused block's text;
+    // this state only mirrors it so the popup and key handling can react.
+    // -----------------------------------------------------------------------
+
+    var slashBlockId by mutableStateOf<String?>(null)
+        private set
+    var slashSpan by mutableStateOf<SlashSpan?>(null)
+        private set
+
+    /** Keyboard highlight index into the filtered command list. */
+    var slashSelection by mutableStateOf(0)
+
+    /** Re-evaluate the trigger for [block]; call on text or cursor change. */
+    fun updateSlashMenu(block: TextBlock) {
+        // Code blocks keep '/' as content (paths, comments) — no menu there.
+        if (focusedBlockId != block.id || block.kind == TextBlockKind.CODE) {
+            if (slashBlockId == block.id) dismissSlashMenu()
+            return
+        }
+        val selection = block.state.selection
+        val span = if (selection.collapsed) slashSpanAt(block.state.toText(), selection.min) else null
+        if (span == null) {
+            if (slashBlockId == block.id) dismissSlashMenu()
+            return
+        }
+        if (slashBlockId != block.id || slashSpan?.start != span.start) slashSelection = 0
+        slashBlockId = block.id
+        slashSpan = span
+    }
+
+    fun dismissSlashMenu() {
+        slashBlockId = null
+        slashSpan = null
+        slashSelection = 0
+    }
+
+    /**
+     * Strip the "/query" trigger text from [block] (cursor lands where the
+     * slash was). The undo snapshot captures the stripped text so undo can't
+     * re-open the menu — same pattern as [maybeApplyShortcut].
+     */
+    fun consumeSlash(block: TextBlock) {
+        val span = slashSpan.takeIf { slashBlockId == block.id } ?: return
+        dismissSlashMenu()
+        val ann = block.state.annotatedString
+        val plain = block.state.toText()
+        val end = block.state.selection.min.coerceIn(span.start, plain.length)
+        val newAnn = ann.subSequence(0, span.start.coerceAtMost(ann.length)) +
+            ann.subSequence(end.coerceAtMost(ann.length), ann.length)
+        val newPlain = plain.substring(0, span.start) + plain.substring(end)
+        recordSnapshot(
+            patchId = block.id,
+            patchAnn = newAnn,
+            patchSelection = TextRange(span.start),
+            patchPlain = newPlain,
+        )
+        block.state.setFromAnnotated(newAnn, TextRange(span.start), plainText = newPlain)
+    }
+
+    /** Slash-menu conversion: sets [kind] outright (no toolbar toggle). */
+    fun setKind(block: TextBlock, kind: TextBlockKind) {
+        recordSnapshot()
+        block.kind = kind
+        if (kind != TextBlockKind.TODO) block.checked = false
+        if (!kind.isListKind) block.indent = 0
+        focusRequest = FocusRequest(block.id, block.state.selection.min)
+        notifyStructuralChange()
+    }
+
     /** Toolbar conversion; re-applying the active kind toggles back to paragraph. */
     fun convertFocused(kind: TextBlockKind) {
         val block = focusedTextBlock ?: return

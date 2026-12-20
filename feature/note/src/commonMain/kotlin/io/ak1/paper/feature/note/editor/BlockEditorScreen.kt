@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -34,6 +35,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
@@ -296,7 +298,28 @@ fun BlockEditorScreen(
                     }
                     .then(if (isDragging) Modifier else Modifier.animateItem())
                 when (block) {
-                    is TextBlock -> TextBlockRow(editor, block, numbers[block.id], itemModifier)
+                    is TextBlock -> TextBlockRow(
+                        editor = editor,
+                        block = block,
+                        number = numbers[block.id],
+                        modifier = itemModifier,
+                        onSlashCommand = { command ->
+                            editor.consumeSlash(block)
+                            when (command.id) {
+                                SlashCommandId.TODO -> editor.setKind(block, TextBlockKind.TODO)
+                                SlashCommandId.BULLET -> editor.setKind(block, TextBlockKind.BULLET)
+                                SlashCommandId.NUMBERED -> editor.setKind(block, TextBlockKind.NUMBERED)
+                                SlashCommandId.HEADING1 -> editor.setKind(block, TextBlockKind.HEADING1)
+                                SlashCommandId.HEADING2 -> editor.setKind(block, TextBlockKind.HEADING2)
+                                SlashCommandId.QUOTE -> editor.setKind(block, TextBlockKind.QUOTE)
+                                SlashCommandId.CODE -> editor.setKind(block, TextBlockKind.CODE)
+                                SlashCommandId.DIVIDER -> editor.insertAfterFocused(DividerBlock())
+                                SlashCommandId.PAGE -> scope.launch { onOpenPage(viewModel.createPage()) }
+                                SlashCommandId.DOODLE -> onOpenDoodle(null)
+                                SlashCommandId.IMAGE -> showOptionsSheet = true
+                            }
+                        },
+                    )
                     is ImageBlock -> ImageBlockItem(
                         editor = editor,
                         block = block,
@@ -470,6 +493,7 @@ private fun TextBlockRow(
     block: TextBlock,
     number: Int?,
     modifier: Modifier = Modifier,
+    onSlashCommand: (SlashCommand) -> Unit = {},
 ) {
     // Soft-keyboard Enter and markdown-style prefixes arrive as plain text
     // edits; both are turned into structural changes here. drop(1) skips the
@@ -484,7 +508,16 @@ private fun TextBlockRow(
                 editor.maybeApplyShortcut(block)
                 editor.handleNewlineInserted(block)
                 editor.textEdited(block)
+                editor.updateSlashMenu(block)
             }
+    }
+
+    // The slash trigger also depends on the cursor (moving away dismisses the
+    // menu), and cursor moves don't change annotatedString — track separately.
+    LaunchedEffect(block.id) {
+        snapshotFlow { block.state.selection }
+            .drop(1)
+            .collect { editor.updateSlashMenu(block) }
     }
 
     // One-shot focus handoff after splits/merges/conversions.
@@ -587,6 +620,35 @@ private fun TextBlockRow(
                     .onFocusChanged { if (it.isFocused) editor.focusedBlockId = block.id }
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        // Slash menu owns navigation keys while it is open.
+                        val slashSpan = editor.slashSpan.takeIf { editor.slashBlockId == block.id }
+                        if (slashSpan != null) {
+                            val commands = filterSlashCommands(slashSpan.query)
+                            when (event.key) {
+                                Key.DirectionDown -> if (commands.isNotEmpty()) {
+                                    editor.slashSelection = (editor.slashSelection + 1) % commands.size
+                                    return@onPreviewKeyEvent true
+                                }
+                                Key.DirectionUp -> if (commands.isNotEmpty()) {
+                                    editor.slashSelection =
+                                        (editor.slashSelection - 1 + commands.size) % commands.size
+                                    return@onPreviewKeyEvent true
+                                }
+                                Key.Enter, Key.NumPadEnter -> {
+                                    val command = commands.getOrNull(editor.slashSelection)
+                                    if (command != null) {
+                                        onSlashCommand(command)
+                                        return@onPreviewKeyEvent true
+                                    }
+                                    editor.dismissSlashMenu() // no match: Enter falls through to split
+                                }
+                                Key.Escape -> {
+                                    editor.dismissSlashMenu()
+                                    return@onPreviewKeyEvent true
+                                }
+                                else -> {}
+                            }
+                        }
                         // unified undo owns the shortcut on every platform
                         if (event.key == Key.Z && (event.isCtrlPressed || event.isMetaPressed)) {
                             editor.undo()
@@ -622,6 +684,7 @@ private fun TextBlockRow(
                     },
             )
             SelectionPopup(editor, block, textLayout[0]) { range -> linkRange = range }
+            SlashMenuPopup(editor, block, textLayout[0], onSlashCommand)
         }
     }
 
@@ -732,6 +795,83 @@ private fun SelectionPopup(
                 ChipButton("</>", block.state.isCodeSpan) { block.state.toggleCodeSpan() }
                 ChipButton("Link", block.state.isLink) { onLinkRequest(selection) }
                 ChipButton("Aa", false) { block.state.clearSpanStyles(selection) }
+            }
+        }
+    }
+}
+
+/**
+ * The slash command menu, anchored under the trigger's '/' character. Filtered
+ * live by the query; arrow keys move [BlockEditorState.slashSelection], taps
+ * execute directly. Vanishing is driven by the state: any edit or cursor move
+ * that breaks the trigger clears it.
+ */
+@Composable
+private fun SlashMenuPopup(
+    editor: BlockEditorState,
+    block: TextBlock,
+    layout: TextLayoutResult?,
+    onCommand: (SlashCommand) -> Unit,
+) {
+    val span = editor.slashSpan.takeIf { editor.slashBlockId == block.id } ?: return
+    if (layout == null) return
+    val commands = filterSlashCommands(span.query)
+    if (commands.isEmpty()) return
+    val textLength = layout.layoutInput.text.length
+    val anchor = runCatching {
+        layout.getCursorRect(span.start.coerceIn(0, textLength))
+    }.getOrNull() ?: return
+
+    val density = LocalDensity.current
+    val offset = IntOffset(
+        x = anchor.left.roundToInt(),
+        y = (anchor.bottom + with(density) { 6.dp.toPx() }).roundToInt(),
+    )
+    val selected = editor.slashSelection.coerceIn(0, commands.lastIndex)
+
+    Popup(offset = offset) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 6.dp,
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+            ),
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(230.dp)
+                    .heightIn(max = 280.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 6.dp),
+            ) {
+                commands.forEachIndexed { index, command ->
+                    val active = index == selected
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                else MaterialTheme.colorScheme.surface,
+                            )
+                            .clickable { onCommand(command) }
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = command.glyph,
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.width(34.dp),
+                        )
+                        Text(
+                            text = command.label,
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
             }
         }
     }
