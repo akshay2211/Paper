@@ -73,8 +73,16 @@ class InMemoryNotesRepository(
     }
 
     override suspend fun deleteSubtree(noteId: String) {
-        childNoteIds(noteId).forEach { deleteSubtree(it) }
-        delete(noteId)
+        // Iterative + visited: unbounded nesting is by design, and a cycle in
+        // parentNoteId (corrupt/synced data) must terminate. Mirrors Room.
+        val pending = ArrayDeque(listOf(noteId))
+        val visited = mutableSetOf<String>()
+        while (pending.isNotEmpty()) {
+            val id = pending.removeFirst()
+            if (!visited.add(id)) continue
+            pending.addAll(childNoteIds(id))
+            delete(id)
+        }
     }
 
     // Home shows root notes only; sub-pages are reached through their parent.

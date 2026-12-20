@@ -194,6 +194,34 @@ class SyncLocalStoreTest {
     }
 
     @Test
+    fun deleteSubtreeTerminatesOnParentCycle() = runTest {
+        val repo = notesRepo()
+        // A cycle can only arrive via sync (creation always makes fresh
+        // children); the walk must terminate and remove both notes.
+        repo.create(child("a", parent = "b"))
+        repo.create(child("b", parent = "a"))
+
+        repo.deleteSubtree("a")
+
+        assertNull(repo.getNote("a"))
+        assertNull(repo.getNote("b"))
+    }
+
+    @Test
+    fun deleteSubtreeHandlesDeepChains() = runTest {
+        val repo = notesRepo()
+        repo.create(note("level0"))
+        (1..200).forEach { depth ->
+            repo.create(child("level$depth", parent = "level${depth - 1}"))
+        }
+
+        repo.deleteSubtree("level0")
+
+        assertNull(repo.getNote("level0"))
+        assertNull(repo.getNote("level200"))
+    }
+
+    @Test
     fun deleteSubtreeRemovesWholeTreeButNotParent() = runTest {
         val repo = notesRepo()
         repo.create(note("root"))
@@ -443,7 +471,9 @@ class SyncLocalStoreTest {
         )
 
         // Remote tombstone with an OLDER timestamp than the local edits.
-        store.applyRemoteNote(SyncNote("n1", DEFAULT_FOLDER_ID, "", 1, 100, deleted = true, revision = 9))
+        store.applyRemoteNote(
+            SyncNote("n1", DEFAULT_FOLDER_ID, "", createdOn = 1, updatedOn = 100, deleted = true, revision = 9),
+        )
 
         assertNull(notesRepo().getNote("n1"))
         assertEquals(emptyList(), db.blockDao().getBlocksByNote("n1"))

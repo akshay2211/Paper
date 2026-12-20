@@ -61,12 +61,20 @@ class NotesRepositoryImpl(
         noteDao.reparentChildrenToRoot(parentNoteId, Clock.System.now().toEpochMilliseconds())
     }
 
-    // Depth-first so a child is always removed before its parent. The tree is
-    // walked locally (this device drives the whole subtree delete); each node
-    // tombstones through delete(), which the sync engine propagates per-row.
+    // The tree is walked locally (this device drives the whole subtree
+    // delete); each node tombstones through delete(), which the sync engine
+    // propagates per-row. Iterative with a visited-set on purpose: nesting
+    // depth is unbounded by design, and parentNoteId is untrusted sync input —
+    // a cycle pushed by a buggy client must terminate, not recurse forever.
     override suspend fun deleteSubtree(noteId: String): Unit = withContext(NonCancellable) {
-        noteDao.childNoteIds(noteId).forEach { deleteSubtree(it) }
-        delete(noteId)
+        val pending = ArrayDeque(listOf(noteId))
+        val visited = mutableSetOf<String>()
+        while (pending.isNotEmpty()) {
+            val id = pending.removeFirst()
+            if (!visited.add(id)) continue
+            pending.addAll(noteDao.childNoteIds(id))
+            delete(id)
+        }
     }
 
     override fun observeNotes(folderId: String): Flow<List<NoteWithDoodleAndImage>> =
