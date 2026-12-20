@@ -20,6 +20,9 @@ data class PreviewRoute(val noteId: String, val index: Int)
 data object SearchRoute
 
 @Serializable
+data object AskRoute
+
+@Serializable
 data object SettingsRoute
 
 // Lab prototype (block-based editor); entry lives behind Settings → Labs.

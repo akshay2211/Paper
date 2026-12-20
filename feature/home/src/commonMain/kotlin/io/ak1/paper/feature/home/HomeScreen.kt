@@ -65,11 +65,13 @@ import io.ak1.paper.core.ui.generated.resources.ic_feather
 import io.ak1.paper.core.ui.generated.resources.ic_folder
 import io.ak1.paper.core.ui.generated.resources.ic_more
 import io.ak1.paper.core.ui.generated.resources.ic_search
+import io.ak1.paper.core.ui.generated.resources.ic_sparkle
 import io.ak1.paper.core.ui.generated.resources.lavishly_yours_regular
 import io.ak1.paper.core.ui.generated.resources.new_folder
 import io.ak1.paper.core.ui.generated.resources.note_deleted
 import io.ak1.paper.core.ui.generated.resources.rename_folder
 import io.ak1.paper.core.ui.generated.resources.undo
+import io.ak1.paper.domain.ai.AiService
 import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
 import io.ak1.paper.domain.model.Folder
 import kotlinx.coroutines.launch
@@ -91,8 +93,11 @@ fun HomeScreen(
     onSettings: () -> Unit,
     onNewNote: (folderId: String) -> Unit,
     onOpenNote: (noteId: String) -> Unit,
+    onAsk: () -> Unit = {},
 ) {
     val homeViewModel = koinViewModel<HomeViewModel>()
+    // Ask-my-notes entry shows only while an AI path exists (account or key).
+    val aiAvailable by koinInject<AiService>().available.collectAsState(initial = false)
     val uiState by homeViewModel.uiState.collectAsState()
     val pendingDeletion by homeViewModel.pendingDeletion.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -177,6 +182,9 @@ fun HomeScreen(
                         }
                     },
                     actions = {
+                        if (aiAvailable) {
+                            PaperIconButton(icon = Res.drawable.ic_sparkle, contentDescription = "Ask your notes", onClick = onAsk)
+                        }
                         PaperIconButton(icon = Res.drawable.ic_search, contentDescription = "Search", onClick = onSearch)
                         PaperIconButton(icon = Res.drawable.ic_more, contentDescription = "Settings", onClick = onSettings)
                     },

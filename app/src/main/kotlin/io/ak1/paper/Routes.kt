@@ -14,6 +14,9 @@ data class NoteRoute(val noteId: String, val folderId: String = DEFAULT_FOLDER_I
 data object SearchRoute
 
 @Serializable
+data object AskRoute
+
+@Serializable
 data object SettingsRoute
 
 /** [doodleId] empty means "create a new doodle on this note". */

@@ -27,6 +27,7 @@ import io.ak1.paper.feature.note.editor.BLOCK_LAB_NOTE_ID
 import io.ak1.paper.feature.note.editor.BlockEditorScreen
 import io.ak1.paper.feature.note.preview.PreviewScreen
 import io.ak1.paper.feature.search.SearchScreen
+import io.ak1.paper.feature.search.ask.AskScreen
 import io.ak1.paper.feature.settings.SettingsScreen
 import org.koin.compose.koinInject
 import kotlin.uuid.ExperimentalUuidApi
@@ -64,6 +65,13 @@ fun PaperApp() {
                             navController.navigate(NoteRoute(Uuid.random().toString(), folderId))
                         },
                         onOpenNote = { noteId -> navController.navigate(NoteRoute(noteId)) },
+                        onAsk = { navController.navigate(AskRoute) },
+                    )
+                }
+                composable<AskRoute> {
+                    AskScreen(
+                        onOpenNote = { noteId -> navController.navigate(NoteRoute(noteId)) },
+                        navigateUp = { navController.navigateUp() },
                     )
                 }
                 composable<NoteRoute> { entry ->
