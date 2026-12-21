@@ -10,6 +10,7 @@ import io.ak1.paper.data.media.MediaFileStore
 import io.ak1.paper.data.repository.FoldersRepositoryImpl
 import io.ak1.paper.data.repository.NotesRepositoryImpl
 import io.ak1.paper.data.repository.SyncLocalStoreImpl
+import io.ak1.paper.data.repository.VersionsRepositoryImpl
 import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
 import io.ak1.paper.domain.model.Folder
 import io.ak1.paper.domain.model.Note
@@ -17,6 +18,9 @@ import io.ak1.paper.domain.sync.SyncBlock
 import io.ak1.paper.domain.sync.SyncDoodle
 import io.ak1.paper.domain.sync.SyncFolder
 import io.ak1.paper.domain.sync.SyncNote
+import io.ak1.paper.domain.sync.SyncVersion
+import io.ak1.paper.domain.model.VersionPolicy
+import io.ak1.paper.domain.repository.BlocksRepository
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -253,6 +257,63 @@ class SyncLocalStoreTest {
     // ---- folders (schema v11) ----
 
     private fun foldersRepo() = FoldersRepositoryImpl(db.folderDao(), db.noteDao())
+
+    private fun versionsRepo(blocks: BlocksRepository) =
+        VersionsRepositoryImpl(db.versionDao(), blocks, notesRepo(), VersionPolicy())
+
+    @Test
+    fun versionCaptureIsDirtyAndSyncsBothDirections() = runTest {
+        val notes = notesRepo()
+        notes.create(note("n1"))
+        val blocks = io.ak1.paper.data.repository.BlocksRepositoryImpl(db.blockDao(), db.noteDao())
+        blocks.save(
+            io.ak1.paper.domain.model.NoteBlock(
+                noteId = "n1",
+                type = io.ak1.paper.domain.model.BlockType.PARAGRAPH,
+                orderKey = "V",
+                markdown = "hello",
+            ),
+        )
+        val versions = versionsRepo(blocks)
+        val captured = versions.capture("n1", name = "draft")!!
+
+        val dirty = store().dirtyVersions().single()
+        assertEquals(captured.versionId, dirty.versionId)
+        assertEquals("draft", dirty.name)
+        assertTrue(dirty.blocksJson.contains("hello"))
+
+        store().applyVersionAck(dirty.versionId, dirty.updatedOn, revision = 4)
+        assertTrue(store().dirtyVersions().isEmpty())
+
+        store().applyRemoteVersion(
+            SyncVersion(
+                "v-remote", "n1", name = null, origin = "manual",
+                blocksJson = "[]", contentHash = "x", sizeBytes = 2,
+                createdOn = 1, updatedOn = 50, deleted = false, revision = 7,
+            ),
+        )
+        assertEquals(
+            setOf(captured.versionId, "v-remote"),
+            versions.observeVersions("n1").first().map { it.versionId }.toSet(),
+        )
+        assertTrue(store().dirtyVersions().isEmpty(), "remote versions must arrive clean")
+    }
+
+    @Test
+    fun remoteNoteTombstoneCascadesToVersions() = runTest {
+        val notes = notesRepo()
+        notes.create(note("n1"))
+        val blocks = io.ak1.paper.data.repository.BlocksRepositoryImpl(db.blockDao(), db.noteDao())
+        val versions = versionsRepo(blocks)
+        versions.capture("n1")
+
+        store().applyRemoteNote(
+            SyncNote("n1", DEFAULT_FOLDER_ID, "", null, createdOn = 1, updatedOn = 999, deleted = true, revision = 9),
+        )
+
+        assertTrue(versions.observeVersions("n1").first().isEmpty())
+        assertTrue(store().dirtyVersions().isEmpty())
+    }
 
     @Test
     fun folderSaveIsDirtyAndSyncsBothDirections() = runTest {
