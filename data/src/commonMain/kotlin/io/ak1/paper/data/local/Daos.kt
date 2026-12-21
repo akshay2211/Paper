@@ -10,6 +10,7 @@ import io.ak1.paper.data.entity.DoodleEntity
 import io.ak1.paper.data.entity.FolderEntity
 import io.ak1.paper.data.entity.ImageEntity
 import io.ak1.paper.data.entity.NoteEntity
+import io.ak1.paper.data.entity.NoteVersionEntity
 import io.ak1.paper.data.entity.NoteWithRelations
 import kotlinx.coroutines.flow.Flow
 
@@ -191,4 +192,34 @@ interface BlockDao {
 
     @Query("UPDATE block_table SET deleted = 1, pendingSync = 0, updatedOn = :now WHERE attachedNoteId = :noteId AND syncedRevision = 0")
     suspend fun tombstoneUnsyncedQuietlyByNote(noteId: String, now: Long)
+}
+
+@Dao
+interface VersionDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(version: NoteVersionEntity)
+
+    @Query("SELECT * FROM note_version_table WHERE noteId = :noteId AND deleted = 0 ORDER BY createdOn DESC")
+    fun observeByNote(noteId: String): Flow<List<NoteVersionEntity>>
+
+    @Query("SELECT * FROM note_version_table WHERE noteId = :noteId AND deleted = 0 ORDER BY createdOn DESC")
+    suspend fun liveByNote(noteId: String): List<NoteVersionEntity>
+
+    @Query("SELECT * FROM note_version_table WHERE versionId = :id AND deleted = 0")
+    suspend fun getById(id: String): NoteVersionEntity?
+
+    @Query("SELECT * FROM note_version_table WHERE noteId = :noteId AND deleted = 0 ORDER BY createdOn DESC LIMIT 1")
+    suspend fun latestForNote(noteId: String): NoteVersionEntity?
+
+    @Query("UPDATE note_version_table SET deleted = 1, pendingSync = 1, updatedOn = :now WHERE versionId = :id AND syncedRevision > 0")
+    suspend fun tombstone(id: String, now: Long)
+
+    @Query("DELETE FROM note_version_table WHERE versionId = :id AND syncedRevision = 0")
+    suspend fun purgeUnsynced(id: String)
+
+    @Query("UPDATE note_version_table SET deleted = 1, pendingSync = 1, updatedOn = :now WHERE noteId = :noteId AND syncedRevision > 0")
+    suspend fun tombstoneByNote(noteId: String, now: Long)
+
+    @Query("DELETE FROM note_version_table WHERE noteId = :noteId AND syncedRevision = 0")
+    suspend fun purgeUnsyncedByNote(noteId: String)
 }

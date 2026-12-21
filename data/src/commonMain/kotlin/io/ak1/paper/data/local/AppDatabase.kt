@@ -13,12 +13,13 @@ import io.ak1.paper.data.entity.DoodleEntity
 import io.ak1.paper.data.entity.FolderEntity
 import io.ak1.paper.data.entity.ImageEntity
 import io.ak1.paper.data.entity.NoteEntity
+import io.ak1.paper.data.entity.NoteVersionEntity
 
 internal const val DATABASE_NAME = "database-paper"
 
 @Database(
-    version = 11,
-    entities = [NoteEntity::class, DoodleEntity::class, ImageEntity::class, FolderEntity::class, BlockEntity::class],
+    version = 12,
+    entities = [NoteEntity::class, DoodleEntity::class, ImageEntity::class, FolderEntity::class, BlockEntity::class, NoteVersionEntity::class],
     autoMigrations = [
         AutoMigration(from = 3, to = 4, spec = AppDatabase.MIGRATION_3_4::class),
         AutoMigration(from = 4, to = 5, spec = AppDatabase.MIGRATION_4_5::class),
@@ -38,6 +39,8 @@ internal const val DATABASE_NAME = "database-paper"
         // v11: folder_table gains sync metadata + orderKey (folders become the
         // fifth synced collection) — pure additions with defaults, no spec.
         AutoMigration(from = 10, to = 11),
+        // v12: note_version_table (version history snapshots) — new table only.
+        AutoMigration(from = 11, to = 12),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -47,6 +50,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun doodleDao(): DoodleDao
     abstract fun imageDao(): ImageDao
     abstract fun blockDao(): BlockDao
+    abstract fun versionDao(): VersionDao
     abstract fun syncDao(): SyncDao
 
     // Repeated @DeleteColumn, not @DeleteColumn.Entries: the explicit container

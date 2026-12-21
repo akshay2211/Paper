@@ -6,6 +6,7 @@ import io.ak1.paper.data.local.BlockDao
 import io.ak1.paper.data.local.DoodleDao
 import io.ak1.paper.data.local.ImageDao
 import io.ak1.paper.data.local.NoteDao
+import io.ak1.paper.data.local.VersionDao
 import io.ak1.paper.data.mapper.toDomain
 import io.ak1.paper.data.mapper.toEntity
 import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
@@ -24,6 +25,7 @@ class NotesRepositoryImpl(
     private val doodleDao: DoodleDao,
     private val imageDao: ImageDao,
     private val blockDao: BlockDao,
+    private val versionDao: VersionDao,
 ) : NotesRepository {
 
     // Mutations run NonCancellable: they're multi-statement now, and the caller
@@ -52,6 +54,9 @@ class NotesRepositoryImpl(
         imageDao.purgeUnsyncedByNote(noteId)
         blockDao.tombstoneByNote(noteId, now)
         blockDao.tombstoneUnsyncedQuietlyByNote(noteId, now)
+        // A deleted note keeps no history (schema v12).
+        versionDao.tombstoneByNote(noteId, now)
+        versionDao.purgeUnsyncedByNote(noteId)
     }
 
     override suspend fun childNoteIds(parentNoteId: String): List<String> =

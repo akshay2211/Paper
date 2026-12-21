@@ -48,7 +48,7 @@ class SyncMetadataTest {
         db.close()
     }
 
-    private fun notesRepo() = NotesRepositoryImpl(db.noteDao(), db.doodleDao(), db.imageDao(), db.blockDao())
+    private fun notesRepo() = NotesRepositoryImpl(db.noteDao(), db.doodleDao(), db.imageDao(), db.blockDao(), db.versionDao())
 
     private fun note(id: String, text: String = "body") =
         Note(noteId = id, folderId = DEFAULT_FOLDER_ID, description = text)

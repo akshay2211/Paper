@@ -102,6 +102,33 @@ data class BlockEntity(
 }
 
 /**
+ * Schema v12: one row per saved version of a note — a frozen snapshot of its
+ * blocks. [blocksJson] is the serialized block list (media and nested pages by
+ * reference, never blob copies), [contentHash] dedupes back-to-back saves of
+ * identical content, [sizeBytes] feeds per-user storage accounting, [origin]
+ * is a VersionOrigin wire name. Rows are immutable once written; tombstones
+ * exist only so pruning and note-delete cascades propagate over sync.
+ */
+@Entity(
+    tableName = "note_version_table",
+    indices = [
+        Index(value = ["versionId"], unique = true),
+        Index(value = ["noteId"]),
+    ],
+)
+data class NoteVersionEntity(
+    var noteId: String,
+    var name: String?,
+    var origin: String,
+    var blocksJson: String,
+    var contentHash: String,
+    var sizeBytes: Long,
+) : ParentEntity() {
+    @PrimaryKey
+    var versionId: String = newId()
+}
+
+/**
  * Schema v11: folders become the fifth synced collection. The sync metadata is
  * declared inline rather than via [ParentEntity]: these columns are NEW on
  * folder_table, so the automigration needs column defaults — and putting
