@@ -36,13 +36,17 @@ class BlocksRepositoryImpl(
 
         fun nextKey(): String = OrderKeys.between(key, null).also { key = it }
 
-        val description = note.note.description
-        if (description.isNotBlank()) {
+        // One paragraph block per line. A block must not carry embedded
+        // newlines: editing one would fire the newline-split handler, which
+        // doesn't converge on web and froze the tab. The description is the
+        // block editor's own line-joined writeback, so splitting on '\n'
+        // round-trips it back into blocks.
+        note.note.description.split('\n').filter { it.isNotBlank() }.forEach { line ->
             blocks += NoteBlock(
                 noteId = noteId,
                 type = BlockType.PARAGRAPH,
                 orderKey = nextKey(),
-                markdown = description,
+                markdown = line,
             )
         }
         // @Relation can't carry a WHERE clause — skip tombstoned media here.

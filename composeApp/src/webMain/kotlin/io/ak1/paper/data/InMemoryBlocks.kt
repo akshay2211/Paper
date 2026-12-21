@@ -42,8 +42,12 @@ class InMemoryBlocksRepository(
         var key: String? = null
         fun nextKey(): String = OrderKeys.between(key, null).also { key = it }
 
-        if (note.note.description.isNotBlank()) {
-            list += NoteBlock(noteId = noteId, type = BlockType.PARAGRAPH, orderKey = nextKey(), markdown = note.note.description)
+        // One paragraph block per line — a block must not carry embedded
+        // newlines (editing one fires the newline-split handler, which doesn't
+        // converge on web). The description is the editor's line-joined
+        // writeback, so splitting on '\n' round-trips it back into blocks.
+        note.note.description.split('\n').filter { it.isNotBlank() }.forEach { line ->
+            list += NoteBlock(noteId = noteId, type = BlockType.PARAGRAPH, orderKey = nextKey(), markdown = line)
         }
         note.doodleList.forEach { list += NoteBlock(noteId = noteId, type = BlockType.DOODLE, orderKey = nextKey(), mediaId = it.doodleId) }
         note.imageList.forEach { list += NoteBlock(noteId = noteId, type = BlockType.IMAGE, orderKey = nextKey(), mediaId = it.imageId) }
