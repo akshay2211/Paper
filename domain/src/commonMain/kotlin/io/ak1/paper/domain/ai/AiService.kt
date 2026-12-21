@@ -17,6 +17,9 @@ data class AiMessage(val role: String, val content: String)
 /** The daily allowance on the server-funded path ran out (BYO key is never quota'd). */
 class AiQuotaExceededException(message: String) : Exception(message)
 
+/** The server-funded path has no AI configured (proxy answered 503). */
+class AiUnavailableException(message: String) : Exception(message)
+
 /**
  * The AI seam. Like [io.ak1.paper.domain.sync.SyncBackend], the open-source
  * build binds [NoOpAiService] and all AI chrome stays hidden; local modules
