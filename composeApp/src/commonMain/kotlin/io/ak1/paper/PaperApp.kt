@@ -26,6 +26,7 @@ import io.ak1.paper.feature.note.doodle.DoodleScreen
 import io.ak1.paper.feature.note.editor.BLOCK_LAB_NOTE_ID
 import io.ak1.paper.feature.note.editor.BlockEditorScreen
 import io.ak1.paper.feature.note.preview.PreviewScreen
+import io.ak1.paper.feature.note.versions.VersionHistoryScreen
 import io.ak1.paper.feature.search.SearchScreen
 import io.ak1.paper.feature.search.ask.AskScreen
 import io.ak1.paper.feature.settings.SettingsScreen
@@ -87,7 +88,22 @@ fun PaperApp() {
                             navController.navigate(PreviewRoute(route.noteId, index))
                         },
                         onOpenPage = { childNoteId -> navController.navigate(NoteRoute(childNoteId)) },
+                        onOpenHistory = { noteId -> navController.navigate(VersionHistoryRoute(noteId)) },
                         backPress = { navController.navigateUp() },
+                    )
+                }
+                composable<VersionHistoryRoute> { entry ->
+                    val route = entry.toRoute<VersionHistoryRoute>()
+                    VersionHistoryScreen(
+                        noteId = route.noteId,
+                        // Restore rewrote the note's rows; relaunch the editor so
+                        // its in-memory state can't clobber them on next persist.
+                        onRestored = {
+                            navController.navigate(NoteRoute(route.noteId)) {
+                                popUpTo<NoteRoute> { inclusive = true }
+                            }
+                        },
+                        navigateUp = { navController.navigateUp() },
                     )
                 }
                 composable<DoodleRoute> { entry ->
@@ -131,6 +147,7 @@ fun PaperApp() {
                             navController.navigate(PreviewRoute(BLOCK_LAB_NOTE_ID, index))
                         },
                         onOpenPage = { childNoteId -> navController.navigate(NoteRoute(childNoteId)) },
+                        onOpenHistory = { noteId -> navController.navigate(VersionHistoryRoute(noteId)) },
                         backPress = { navController.navigateUp() },
                     )
                 }

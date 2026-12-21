@@ -6,6 +6,7 @@ import io.ak1.paper.feature.note.editor.BLOCK_LAB_NOTE_ID
 import io.ak1.paper.feature.note.editor.BlockEditorViewModel
 import io.ak1.paper.feature.note.image.ImageViewModel
 import io.ak1.paper.feature.note.preview.PreviewViewModel
+import io.ak1.paper.feature.note.versions.VersionHistoryViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -26,6 +27,8 @@ val noteModule = module {
             imageRepository = get(),
             undoableDeletion = get(),
             aiService = get(),
+            versionsRepository = get(),
         )
     }
+    viewModel { (noteId: String) -> VersionHistoryViewModel(noteId, get()) }
 }

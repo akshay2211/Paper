@@ -6,6 +6,7 @@ import io.ak1.paper.data.InMemoryFoldersRepository
 import io.ak1.paper.data.InMemoryImageRepository
 import io.ak1.paper.data.InMemoryNotesRepository
 import io.ak1.paper.data.InMemoryUndoableNoteDeletion
+import io.ak1.paper.data.InMemoryVersionsRepository
 import io.ak1.paper.data.PersistentFoldersRepository
 import io.ak1.paper.data.PersistentNotesRepository
 import io.ak1.paper.data.PersistentPreferencesRepository
@@ -18,7 +19,9 @@ import io.ak1.paper.domain.repository.FoldersRepository
 import io.ak1.paper.domain.repository.ImageRepository
 import io.ak1.paper.domain.repository.NotesRepository
 import io.ak1.paper.domain.repository.PreferencesRepository
+import io.ak1.paper.domain.model.VersionPolicy
 import io.ak1.paper.domain.repository.UndoableNoteDeletion
+import io.ak1.paper.domain.repository.VersionsRepository
 import io.ak1.paper.domain.sync.NoOpSyncStatusSource
 import io.ak1.paper.domain.sync.SyncStatusSource
 import org.koin.core.module.Module
@@ -40,6 +43,8 @@ private val webDataModule = module {
     single<PreferencesRepository> { PersistentPreferencesRepository() }
     single<UndoableNoteDeletion> { InMemoryUndoableNoteDeletion(get(), get(), get()) }
     single<BlocksRepository> { InMemoryBlocksRepository(get()) }
+    single { VersionPolicy() }
+    single<VersionsRepository> { InMemoryVersionsRepository(get(), get(), get()) }
     // Web has no local sync store; the home sync indicator is inert here
     // (the account is always null, so it's hidden anyway).
     single<SyncStatusSource> { NoOpSyncStatusSource }

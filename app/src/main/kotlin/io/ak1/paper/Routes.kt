@@ -30,6 +30,10 @@ data class ImageRoute(val noteId: String, val chooser: String)
 @Serializable
 data class PreviewRoute(val noteId: String, val index: Int)
 
+/** Saved states of one note (version history). */
+@Serializable
+data class VersionHistoryRoute(val noteId: String)
+
 // Lab prototype (block-based editor); entry lives behind Settings → Labs.
 @Serializable
 data object BlockEditorLabRoute

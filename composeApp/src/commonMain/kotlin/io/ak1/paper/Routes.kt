@@ -16,6 +16,10 @@ data class DoodleRoute(val noteId: String, val doodleId: String)
 @Serializable
 data class PreviewRoute(val noteId: String, val index: Int)
 
+/** Saved states of one note (version history). */
+@Serializable
+data class VersionHistoryRoute(val noteId: String)
+
 @Serializable
 data object SearchRoute
 

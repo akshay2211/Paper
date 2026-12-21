@@ -19,6 +19,7 @@ import io.ak1.paper.domain.repository.DoodlesRepository
 import io.ak1.paper.domain.repository.ImageRepository
 import io.ak1.paper.domain.repository.NotesRepository
 import io.ak1.paper.domain.repository.UndoableNoteDeletion
+import io.ak1.paper.domain.repository.VersionsRepository
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import io.ak1.paper.domain.util.OrderKeys
@@ -83,6 +84,7 @@ class BlockEditorViewModel(
     private val imageRepository: ImageRepository,
     private val undoableDeletion: UndoableNoteDeletion,
     private val aiService: AiService,
+    private val versionsRepository: VersionsRepository,
 ) : ViewModel() {
 
     val editor = BlockEditorState()
@@ -184,6 +186,19 @@ class BlockEditorViewModel(
 
     private fun persistSoon() {
         persistScope.launch { persist() }
+    }
+
+    /**
+     * User-initiated "Save version": persist pending edits first so the
+     * snapshot sees them (persistScope is single-threaded Main, so the two
+     * steps inside one coroutine can't interleave with other persists).
+     */
+    fun saveVersion(name: String?) {
+        typingJob?.cancel()
+        persistScope.launch {
+            persist()
+            versionsRepository.capture(noteId, name)
+        }
     }
 
     /**

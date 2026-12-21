@@ -8,7 +8,6 @@ import io.ak1.paper.data.mapper.decodeVersionBlocks
 import io.ak1.paper.data.mapper.encodeVersionBlocks
 import io.ak1.paper.data.mapper.toDomain
 import io.ak1.paper.data.mapper.versionContentHash
-import io.ak1.paper.data.mapper.versionDescription
 import io.ak1.paper.domain.model.NoteBlock
 import io.ak1.paper.domain.model.NoteVersion
 import io.ak1.paper.domain.model.VersionOrigin
@@ -16,6 +15,7 @@ import io.ak1.paper.domain.model.VersionPolicy
 import io.ak1.paper.domain.repository.BlocksRepository
 import io.ak1.paper.domain.repository.NotesRepository
 import io.ak1.paper.domain.repository.VersionsRepository
+import io.ak1.paper.domain.util.toDescriptionMarkdown
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.NonCancellable
@@ -87,7 +87,7 @@ class VersionsRepositoryImpl(
             blocksRepository.saveAll(blocks)
             notesRepository.create(
                 note.copy(
-                    description = versionDescription(blocks),
+                    description = blocks.toDescriptionMarkdown(),
                     updatedOn = Clock.System.now().toEpochMilliseconds(),
                 ),
             )

@@ -40,6 +40,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -87,6 +89,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -114,6 +117,7 @@ import io.ak1.paper.core.ui.CustomAlertDialog
 import io.ak1.paper.core.ui.generated.resources.deletion_confirmation
 import io.ak1.paper.core.ui.generated.resources.ic_check
 import io.ak1.paper.core.ui.generated.resources.ic_image
+import io.ak1.paper.core.ui.generated.resources.ic_more
 import io.ak1.paper.core.ui.generated.resources.ic_trash
 import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
 import io.ak1.paper.domain.model.ImageChooserType
@@ -203,6 +207,7 @@ fun BlockEditorScreen(
     onOpenImage: (ImageChooserType) -> Unit,
     onOpenPreview: (index: Int) -> Unit,
     onOpenPage: (childNoteId: String) -> Unit,
+    onOpenHistory: (noteId: String) -> Unit,
     backPress: () -> Unit,
     /** Folder a brand-new note lands in; an existing note keeps its own. */
     folderId: String = DEFAULT_FOLDER_ID,
@@ -219,6 +224,8 @@ fun BlockEditorScreen(
     val aiAvailable by viewModel.aiAvailable.collectAsState()
     val aiState by viewModel.aiState.collectAsState()
     val (showDeleteDialog, setShowDeleteDialog) = remember { mutableStateOf(false) }
+    var showVersionMenu by remember { mutableStateOf(false) }
+    var showSaveVersionDialog by remember { mutableStateOf(false) }
     // A page pending deletion, plus its direct sub-page count (drives whether
     // the keep-or-delete choice is offered).
     var pagePendingDelete by remember { mutableStateOf<PageBlock?>(null) }
@@ -243,6 +250,29 @@ fun BlockEditorScreen(
                     PaperIconButton(icon = Res.drawable.ic_check, contentDescription = "Save note", onClick = ::saveAndExit)
                     PaperIconButton(icon = Res.drawable.ic_trash, contentDescription = "Delete note") {
                         setShowDeleteDialog(true)
+                    }
+                    Box {
+                        PaperIconButton(icon = Res.drawable.ic_more, contentDescription = "Versions") {
+                            showVersionMenu = true
+                        }
+                        DropdownMenu(expanded = showVersionMenu, onDismissRequest = { showVersionMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Save version") },
+                                onClick = {
+                                    showVersionMenu = false
+                                    showSaveVersionDialog = true
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Version history") },
+                                onClick = {
+                                    showVersionMenu = false
+                                    // Flush first so history lists the note as it looks now.
+                                    viewModel.flush()
+                                    onOpenHistory(noteId)
+                                },
+                            )
+                        }
                     }
                 },
             )
@@ -454,6 +484,16 @@ fun BlockEditorScreen(
         }
     }
 
+    if (showSaveVersionDialog) {
+        SaveVersionDialog(
+            onDismiss = { showSaveVersionDialog = false },
+            onSave = { name ->
+                viewModel.saveVersion(name)
+                showSaveVersionDialog = false
+            },
+        )
+    }
+
     pagePendingDelete?.let { page ->
         PageDeleteDialog(
             subPageCount = pendingSubPageCount,
@@ -498,6 +538,39 @@ private fun PageBlockItem(
         )
         PaperIconButton(icon = Res.drawable.ic_trash, contentDescription = "Remove page", onClick = onRequestDelete)
     }
+}
+
+@Composable
+private fun SaveVersionDialog(
+    onDismiss: () -> Unit,
+    onSave: (name: String?) -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Save version") },
+        text = {
+            Column {
+                Text("Keeps the note as it is now; restore it anytime from Version history.")
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    placeholder = { Text("Name (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("version_name_input"),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(name.takeIf { it.isNotBlank() }) },
+                modifier = Modifier.testTag("version_save_confirm"),
+            ) { Text("Save") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
 }
 
 @Composable

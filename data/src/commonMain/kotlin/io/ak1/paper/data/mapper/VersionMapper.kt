@@ -82,25 +82,3 @@ internal fun versionContentHash(json: String): String {
     return hash.toULong().toString(16)
 }
 
-/**
- * Markdown-ish flattening of a snapshot's text blocks for the legacy
- * description field — mirrors the editor's derivedDescription (same prefixes
- * per kind) so a restored note previews and searches like an edited one.
- */
-internal fun versionDescription(blocks: List<NoteBlock>): String =
-    blocks.mapNotNull { block ->
-        val md = block.markdown.trim()
-        if (md.isEmpty()) return@mapNotNull null
-        val indent = "  ".repeat(block.indent)
-        when (block.type) {
-            BlockType.HEADING1 -> "# $md"
-            BlockType.HEADING2 -> "## $md"
-            BlockType.QUOTE -> "> $md"
-            BlockType.CODE -> "```\n$md\n```"
-            BlockType.TODO -> "$indent${if (block.checked) "[x]" else "[ ]"} $md"
-            BlockType.BULLET -> "$indent- $md"
-            BlockType.NUMBERED -> "${indent}1. $md"
-            BlockType.PARAGRAPH -> md
-            else -> null // media, dividers, pages — not text
-        }
-    }.joinToString("\n")
