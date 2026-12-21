@@ -5,6 +5,7 @@ import io.ak1.paper.data.entity.DoodleEntity
 import io.ak1.paper.data.entity.FolderEntity
 import io.ak1.paper.data.entity.ImageEntity
 import io.ak1.paper.data.entity.NoteEntity
+import io.ak1.paper.data.entity.NoteVersionEntity
 import io.ak1.paper.data.local.SyncDao
 import io.ak1.paper.data.media.MediaFileStore
 import io.ak1.paper.domain.sync.SyncBlock
@@ -14,6 +15,7 @@ import io.ak1.paper.domain.sync.SyncImage
 import io.ak1.paper.domain.sync.SyncLocalStore
 import io.ak1.paper.domain.sync.SyncNote
 import io.ak1.paper.domain.sync.SyncStatusSource
+import io.ak1.paper.domain.sync.SyncVersion
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -55,6 +57,14 @@ class SyncLocalStoreImpl(
             SyncFolder(it.id, it.name, it.orderKey, it.createdOn, it.updatedOn, it.deleted)
         }
 
+    override suspend fun dirtyVersions(): List<SyncVersion> =
+        syncDao.dirtyVersions().map {
+            SyncVersion(
+                it.versionId, it.noteId, it.name, it.origin, it.blocksJson,
+                it.contentHash, it.sizeBytes, it.createdOn, it.updatedOn, it.deleted,
+            )
+        }
+
     // Acks guard on updatedOn: a row edited while its push was in flight
     // keeps its dirty flag (the purge/update predicates simply don't match).
     // An acked tombstone is purged — the server owns the deletion now.
@@ -89,6 +99,12 @@ class SyncLocalStoreImpl(
             syncDao.markFolderSynced(folderId, pushedUpdatedOn, revision)
         }
 
+    override suspend fun applyVersionAck(versionId: String, pushedUpdatedOn: Long, revision: Long) =
+        withContext(NonCancellable) {
+            syncDao.purgeAckedVersionTombstone(versionId, pushedUpdatedOn)
+            syncDao.markVersionSynced(versionId, pushedUpdatedOn, revision)
+        }
+
     // Remote applies: last-write-wins on updatedOn. A dirty local row that is
     // strictly newer wins for now — it pushes later and the server decides.
     // Applied rows land clean; remote tombstones hard-delete.
@@ -103,6 +119,7 @@ class SyncLocalStoreImpl(
             syncDao.hardDeleteBlocksByNote(row.noteId)
             syncDao.hardDeleteDoodlesByNote(row.noteId)
             syncDao.hardDeleteImagesByNote(row.noteId)
+            syncDao.hardDeleteVersionsByNote(row.noteId)
             return@withContext
         }
         val dirtyLocal = syncDao.dirtyNoteUpdatedOn(row.noteId)
@@ -191,6 +208,32 @@ class SyncLocalStoreImpl(
             FolderEntity(name = row.name).also {
                 it.id = row.folderId
                 it.orderKey = row.orderKey
+                it.createdOn = row.createdOn
+                it.updatedOn = row.updatedOn
+                it.deleted = false
+                it.pendingSync = false
+                it.syncedRevision = row.revision
+            },
+        )
+    }
+
+    override suspend fun applyRemoteVersion(row: SyncVersion) = withContext(NonCancellable) {
+        if (row.deleted) {
+            syncDao.hardDeleteVersion(row.versionId)
+            return@withContext
+        }
+        val dirtyLocal = syncDao.dirtyVersionUpdatedOn(row.versionId)
+        if (dirtyLocal != null && dirtyLocal > row.updatedOn) return@withContext
+        syncDao.upsertVersion(
+            NoteVersionEntity(
+                noteId = row.noteId,
+                name = row.name,
+                origin = row.origin,
+                blocksJson = row.blocksJson,
+                contentHash = row.contentHash,
+                sizeBytes = row.sizeBytes,
+            ).also {
+                it.versionId = row.versionId
                 it.createdOn = row.createdOn
                 it.updatedOn = row.updatedOn
                 it.deleted = false

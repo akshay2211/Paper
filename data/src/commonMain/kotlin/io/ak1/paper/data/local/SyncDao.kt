@@ -9,6 +9,7 @@ import io.ak1.paper.data.entity.DoodleEntity
 import io.ak1.paper.data.entity.FolderEntity
 import io.ak1.paper.data.entity.ImageEntity
 import io.ak1.paper.data.entity.NoteEntity
+import io.ak1.paper.data.entity.NoteVersionEntity
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -36,12 +37,16 @@ interface SyncDao {
     @Query("SELECT * FROM folder_table WHERE pendingSync = 1")
     suspend fun dirtyFolders(): List<FolderEntity>
 
+    @Query("SELECT * FROM note_version_table WHERE pendingSync = 1")
+    suspend fun dirtyVersions(): List<NoteVersionEntity>
+
     @Query(
         "SELECT (SELECT COUNT(*) FROM notes_table WHERE pendingSync = 1) + " +
             "(SELECT COUNT(*) FROM doodle_table WHERE pendingSync = 1) + " +
             "(SELECT COUNT(*) FROM image_table WHERE pendingSync = 1) + " +
             "(SELECT COUNT(*) FROM block_table WHERE pendingSync = 1) + " +
-            "(SELECT COUNT(*) FROM folder_table WHERE pendingSync = 1)",
+            "(SELECT COUNT(*) FROM folder_table WHERE pendingSync = 1) + " +
+            "(SELECT COUNT(*) FROM note_version_table WHERE pendingSync = 1)",
     )
     fun dirtyCount(): Flow<Long>
 
@@ -77,6 +82,12 @@ interface SyncDao {
     @Query("UPDATE folder_table SET pendingSync = 0, syncedRevision = :revision WHERE id = :id AND updatedOn = :pushedUpdatedOn")
     suspend fun markFolderSynced(id: String, pushedUpdatedOn: Long, revision: Long)
 
+    @Query("DELETE FROM note_version_table WHERE versionId = :id AND deleted = 1 AND updatedOn = :pushedUpdatedOn")
+    suspend fun purgeAckedVersionTombstone(id: String, pushedUpdatedOn: Long)
+
+    @Query("UPDATE note_version_table SET pendingSync = 0, syncedRevision = :revision WHERE versionId = :id AND updatedOn = :pushedUpdatedOn")
+    suspend fun markVersionSynced(id: String, pushedUpdatedOn: Long, revision: Long)
+
     // ---- remote applies ----
 
     @Query("SELECT updatedOn FROM notes_table WHERE noteId = :id AND pendingSync = 1")
@@ -94,6 +105,9 @@ interface SyncDao {
     @Query("SELECT updatedOn FROM folder_table WHERE id = :id AND pendingSync = 1")
     suspend fun dirtyFolderUpdatedOn(id: String): Long?
 
+    @Query("SELECT updatedOn FROM note_version_table WHERE versionId = :id AND pendingSync = 1")
+    suspend fun dirtyVersionUpdatedOn(id: String): Long?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertNote(note: NoteEntity)
 
@@ -108,6 +122,9 @@ interface SyncDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertFolder(folder: FolderEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertVersion(version: NoteVersionEntity)
 
     @Query("DELETE FROM notes_table WHERE noteId = :id")
     suspend fun hardDeleteNote(id: String)
@@ -124,6 +141,9 @@ interface SyncDao {
     @Query("DELETE FROM folder_table WHERE id = :id")
     suspend fun hardDeleteFolder(id: String)
 
+    @Query("DELETE FROM note_version_table WHERE versionId = :id")
+    suspend fun hardDeleteVersion(id: String)
+
     // Delete-wins cascade: a remote note tombstone removes the note's children
     // locally too (discards any in-flight local edits so they stop re-pushing).
     @Query("DELETE FROM block_table WHERE attachedNoteId = :noteId")
@@ -134,6 +154,9 @@ interface SyncDao {
 
     @Query("DELETE FROM image_table WHERE attachedNoteId = :noteId")
     suspend fun hardDeleteImagesByNote(noteId: String)
+
+    @Query("DELETE FROM note_version_table WHERE noteId = :noteId")
+    suspend fun hardDeleteVersionsByNote(noteId: String)
 
     @Query("SELECT uri FROM doodle_table WHERE doodleid = :id")
     suspend fun doodleUri(id: String): String?

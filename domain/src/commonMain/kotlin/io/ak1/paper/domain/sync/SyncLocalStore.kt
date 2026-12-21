@@ -50,6 +50,25 @@ data class SyncFolder(
     val revision: Long = 0,
 )
 
+/**
+ * Schema-v12 version snapshot. Rows are immutable once written (updatedOn
+ * only moves when a tombstone is stamped); [blocksJson] is the frozen block
+ * list, synced verbatim like a block payload.
+ */
+data class SyncVersion(
+    val versionId: String,
+    val noteId: String,
+    val name: String?,
+    val origin: String,
+    val blocksJson: String,
+    val contentHash: String,
+    val sizeBytes: Long,
+    val createdOn: Long,
+    val updatedOn: Long,
+    val deleted: Boolean,
+    val revision: Long = 0,
+)
+
 /** Schema-v8 content block; [payload] is the kind-specific JSON, synced verbatim. */
 data class SyncBlock(
     val blockId: String,
@@ -100,18 +119,21 @@ interface SyncLocalStore {
     suspend fun dirtyImages(): List<SyncImage>
     suspend fun dirtyBlocks(): List<SyncBlock>
     suspend fun dirtyFolders(): List<SyncFolder>
+    suspend fun dirtyVersions(): List<SyncVersion>
 
     suspend fun applyNoteAck(noteId: String, pushedUpdatedOn: Long, revision: Long)
     suspend fun applyDoodleAck(doodleId: String, pushedUpdatedOn: Long, revision: Long)
     suspend fun applyImageAck(imageId: String, pushedUpdatedOn: Long, revision: Long)
     suspend fun applyBlockAck(blockId: String, pushedUpdatedOn: Long, revision: Long)
     suspend fun applyFolderAck(folderId: String, pushedUpdatedOn: Long, revision: Long)
+    suspend fun applyVersionAck(versionId: String, pushedUpdatedOn: Long, revision: Long)
 
     suspend fun applyRemoteNote(row: SyncNote)
     suspend fun applyRemoteDoodle(row: SyncDoodle)
     suspend fun applyRemoteImage(row: SyncImage)
     suspend fun applyRemoteBlock(row: SyncBlock)
     suspend fun applyRemoteFolder(row: SyncFolder)
+    suspend fun applyRemoteVersion(row: SyncVersion)
 
     // ---- image blobs ----
     // Rows carry metadata only; the bytes transfer separately. The store
