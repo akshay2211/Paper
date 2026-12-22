@@ -2,9 +2,14 @@
 
 package io.ak1.paper.feature.note.editor
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -223,6 +228,9 @@ fun BlockEditorScreen(
     var showAiSheet by remember { mutableStateOf(false) }
     val aiAvailable by viewModel.aiAvailable.collectAsState()
     val aiState by viewModel.aiState.collectAsState()
+    // Non-null only for a nested sub-page: names the parent so you can tell
+    // you're one level deep (a top-level note shows a blank title).
+    val parentTitle by viewModel.parentTitle.collectAsState()
     val (showDeleteDialog, setShowDeleteDialog) = remember { mutableStateOf(false) }
     var showVersionMenu by remember { mutableStateOf(false) }
     var showSaveVersionDialog by remember { mutableStateOf(false) }
@@ -242,7 +250,27 @@ fun BlockEditorScreen(
         modifier = Modifier.statusBarsPadding(),
         topBar = {
             TopAppBar(
-                title = {},
+                title = {
+                    // Breadcrumb for sub-pages only; tap to go back up to the parent.
+                    parentTitle?.let { parent ->
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .clickable { saveAndExit() }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("📄", fontSize = 15.sp, modifier = Modifier.padding(end = 6.dp))
+                            Text(
+                                text = parent,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                },
                 navigationIcon = {
                     PaperIconButton(icon = Res.drawable.ic_back, contentDescription = "Back", onClick = ::saveAndExit)
                 },
@@ -278,15 +306,28 @@ fun BlockEditorScreen(
             )
         },
         bottomBar = {
-            BlockToolbar(
-                editor = editor,
-                onAddMedia = { showOptionsSheet = true },
-                onAi = if (aiAvailable) {
-                    { showAiSheet = true }
-                } else {
-                    null
-                },
-            )
+            // Floating pill, right-aligned above the keyboard/nav bar. Hosted in
+            // the bottomBar slot (not an overlay) so Scaffold manages the IME
+            // inset — a BottomEnd overlay with imePadding gets pushed off-screen
+            // when the editor auto-focuses.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(16.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                EditorFloatingToolbar(
+                    editor = editor,
+                    onAddMedia = { showOptionsSheet = true },
+                    onAi = if (aiAvailable) {
+                        { showAiSheet = true }
+                    } else {
+                        null
+                    },
+                )
+            }
         },
     ) { padding ->
         if (loading) {
@@ -1315,60 +1356,104 @@ private val ItalicStyle = SpanStyle(fontStyle = FontStyle.Italic)
 private val UnderlineStyle = SpanStyle(textDecoration = TextDecoration.Underline)
 private val StrikeStyle = SpanStyle(textDecoration = TextDecoration.LineThrough)
 
+/**
+ * Expressive-styled expandable floating toolbar for the editor. Collapsed, it's
+ * just the vibrant round toggle; tapping it reveals the full formatting rail
+ * (horizontally scrollable) to its left, then collapses it again. Replaces the
+ * old full-width bottom `BlockToolbar` — same actions and content descriptions.
+ *
+ * Hand-rolled on stable primitives: the M3 Expressive `HorizontalFloatingToolbar`
+ * isn't public yet in the pinned CMP material3 (its opt-in is still internal).
+ * Swap this body for that component once the Compose stack is bumped.
+ */
 @Composable
-private fun BlockToolbar(
+private fun EditorFloatingToolbar(
     editor: BlockEditorState,
     onAddMedia: () -> Unit,
     onAi: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
+    var expanded by remember { mutableStateOf(false) }
     val focused = editor.focusedTextBlock
     val span = focused?.state?.currentSpanStyle
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .imePadding()
-            .background(MaterialTheme.colorScheme.surface)
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 6.dp,
+        tonalElevation = 3.dp,
     ) {
-        ChipButton("+", false, contentDescription = "Note options", onClick = onAddMedia)
-        if (onAi != null) ChipButton("✨", false, contentDescription = "AI", onClick = onAi)
-        ChipButton("↶", editor.canUndo) { editor.undo() }
-        ChipDivider()
-        ChipButton("☑", focused?.kind == TextBlockKind.TODO) { editor.convertFocused(TextBlockKind.TODO) }
-        ChipButton("•", focused?.kind == TextBlockKind.BULLET) { editor.convertFocused(TextBlockKind.BULLET) }
-        ChipButton("1.", focused?.kind == TextBlockKind.NUMBERED) { editor.convertFocused(TextBlockKind.NUMBERED) }
-        ChipButton("H1", focused?.kind == TextBlockKind.HEADING1) { editor.convertFocused(TextBlockKind.HEADING1) }
-        ChipButton("H2", focused?.kind == TextBlockKind.HEADING2) { editor.convertFocused(TextBlockKind.HEADING2) }
-        ChipButton("❝", focused?.kind == TextBlockKind.QUOTE) { editor.convertFocused(TextBlockKind.QUOTE) }
-        ChipButton("```", focused?.kind == TextBlockKind.CODE) { editor.convertFocused(TextBlockKind.CODE) }
-        ChipDivider()
-        ChipButton("⇤", false) { focused?.let { editor.changeIndent(it, -1) } }
-        ChipButton("⇥", false) { focused?.let { editor.changeIndent(it, 1) } }
-        ChipDivider()
-        ChipButton("B", span?.fontWeight == FontWeight.Bold) { focused?.state?.toggleSpanStyle(BoldStyle) }
-        ChipButton("I", span?.fontStyle == FontStyle.Italic, fontStyle = FontStyle.Italic) {
-            focused?.state?.toggleSpanStyle(ItalicStyle)
+        Row(
+            modifier = Modifier.padding(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandHorizontally() + fadeIn(),
+                exit = shrinkHorizontally() + fadeOut(),
+            ) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ChipButton("↶", editor.canUndo) { editor.undo() }
+                    ChipDivider()
+                    ChipButton("☑", focused?.kind == TextBlockKind.TODO) { editor.convertFocused(TextBlockKind.TODO) }
+                    ChipButton("•", focused?.kind == TextBlockKind.BULLET) { editor.convertFocused(TextBlockKind.BULLET) }
+                    ChipButton("1.", focused?.kind == TextBlockKind.NUMBERED) { editor.convertFocused(TextBlockKind.NUMBERED) }
+                    ChipButton("H1", focused?.kind == TextBlockKind.HEADING1) { editor.convertFocused(TextBlockKind.HEADING1) }
+                    ChipButton("H2", focused?.kind == TextBlockKind.HEADING2) { editor.convertFocused(TextBlockKind.HEADING2) }
+                    ChipButton("❝", focused?.kind == TextBlockKind.QUOTE) { editor.convertFocused(TextBlockKind.QUOTE) }
+                    ChipButton("```", focused?.kind == TextBlockKind.CODE) { editor.convertFocused(TextBlockKind.CODE) }
+                    ChipDivider()
+                    ChipButton("⇤", false) { focused?.let { editor.changeIndent(it, -1) } }
+                    ChipButton("⇥", false) { focused?.let { editor.changeIndent(it, 1) } }
+                    ChipDivider()
+                    ChipButton("B", span?.fontWeight == FontWeight.Bold) { focused?.state?.toggleSpanStyle(BoldStyle) }
+                    ChipButton("I", span?.fontStyle == FontStyle.Italic, fontStyle = FontStyle.Italic) {
+                        focused?.state?.toggleSpanStyle(ItalicStyle)
+                    }
+                    ChipButton(
+                        "U",
+                        span?.textDecoration?.contains(TextDecoration.Underline) == true,
+                        decoration = TextDecoration.Underline,
+                    ) { focused?.state?.toggleSpanStyle(UnderlineStyle) }
+                    ChipButton(
+                        "S",
+                        span?.textDecoration?.contains(TextDecoration.LineThrough) == true,
+                        decoration = TextDecoration.LineThrough,
+                    ) { focused?.state?.toggleSpanStyle(StrikeStyle) }
+                    ChipButton("HL", span?.background == HighlightStyle.background) {
+                        focused?.state?.toggleSpanStyle(HighlightStyle)
+                    }
+                    ChipButton("</>", focused?.state?.isCodeSpan == true) { focused?.state?.toggleCodeSpan() }
+                    ChipDivider()
+                    ChipButton("―", false) { editor.insertAfterFocused(DividerBlock()) }
+                }
+            }
+            // Primary actions stay visible in both states; the rail above holds
+            // the formatting controls that expand/collapse.
+            ChipButton("+", false, contentDescription = "Note options", onClick = onAddMedia)
+            if (onAi != null) ChipButton("✨", false, contentDescription = "AI", onClick = onAi)
+            // Vibrant round toggle — the collapsed-state affordance.
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable { expanded = !expanded }
+                    .semantics { this.contentDescription = if (expanded) "Hide formatting" else "Formatting" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = if (expanded) "×" else "Aa",
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
-        ChipButton(
-            "U",
-            span?.textDecoration?.contains(TextDecoration.Underline) == true,
-            decoration = TextDecoration.Underline,
-        ) { focused?.state?.toggleSpanStyle(UnderlineStyle) }
-        ChipButton(
-            "S",
-            span?.textDecoration?.contains(TextDecoration.LineThrough) == true,
-            decoration = TextDecoration.LineThrough,
-        ) { focused?.state?.toggleSpanStyle(StrikeStyle) }
-        ChipButton("HL", span?.background == HighlightStyle.background) {
-            focused?.state?.toggleSpanStyle(HighlightStyle)
-        }
-        ChipButton("</>", focused?.state?.isCodeSpan == true) { focused?.state?.toggleCodeSpan() }
-        ChipDivider()
-        ChipButton("―", false) { editor.insertAfterFocused(DividerBlock()) }
     }
 }
 

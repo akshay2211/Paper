@@ -260,5 +260,17 @@ val colorArray = listOf(
     blueGrey
 )
 
+/**
+ * Warm, coral-adjacent accent families for the per-session home accent. Keeps
+ * the "random accent each session" character while staying in the warm-paper
+ * theme's family (no cold blues/greens clashing with the cream + coral).
+ */
+val warmAccentColors = listOf(
+    deepOrange,
+    orange,
+    amber,
+    red,
+)
+
 
 

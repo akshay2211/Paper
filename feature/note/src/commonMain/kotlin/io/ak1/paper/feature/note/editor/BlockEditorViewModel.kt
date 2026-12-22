@@ -114,6 +114,10 @@ class BlockEditorViewModel(
     /** This note's parent (if it is a sub-page), preserved across write-backs. */
     private var parentNoteId: String? = null
 
+    /** The parent page's title — non-null only when this note is a sub-page. */
+    private val _parentTitle = MutableStateFlow<String?>(null)
+    val parentTitle: StateFlow<String?> = _parentTitle.asStateFlow()
+
     /** Set once the note is deleted/discarded — no further persists may run. */
     private var noteDeleted = false
 
@@ -131,6 +135,11 @@ class BlockEditorViewModel(
             notesRepository.getNote(noteId)?.note?.let {
                 lastDerived = it.description
                 parentNoteId = it.parentNoteId
+            }
+            // Sub-page: resolve the parent's title once for the breadcrumb.
+            parentNoteId?.let { pid ->
+                val parent = notesRepository.getNote(pid)?.note
+                _parentTitle.value = pageTitleOf(parent?.description.orEmpty()).ifBlank { "Untitled" }
             }
             val stored = blocksRepository.getBlocks(noteId)
             lastSaved = stored.associateBy { it.blockId }

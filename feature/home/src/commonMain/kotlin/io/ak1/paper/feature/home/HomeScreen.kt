@@ -49,7 +49,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.Surface
-import io.ak1.paper.core.designsystem.colorArray
+import io.ak1.paper.core.designsystem.warmAccentColors
 import io.ak1.paper.core.ui.NotesListComponent
 import io.ak1.paper.core.ui.PaperIconButton
 import io.ak1.paper.core.ui.generated.resources.Res
@@ -120,8 +120,9 @@ fun HomeScreen(
     val defaultFolderName = stringResource(Res.string.default_folder_name)
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val headerColor = colorArray[randomInt][if (isDark) lighterToneIndex else darkerToneIndex]
-    val tintColor = colorArray[randomInt][if (isDark) darkerToneIndex else lighterToneIndex]
+    val accent = warmAccentColors[randomInt % warmAccentColors.size]
+    val headerColor = accent[if (isDark) lighterToneIndex else darkerToneIndex]
+    val tintColor = accent[if (isDark) darkerToneIndex else lighterToneIndex]
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
