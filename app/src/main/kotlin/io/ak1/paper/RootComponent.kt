@@ -31,6 +31,7 @@ import io.ak1.paper.feature.home.HomeScreen
 import io.ak1.paper.feature.note.doodle.DoodleScreen
 import io.ak1.paper.feature.note.editor.BLOCK_LAB_NOTE_ID
 import io.ak1.paper.feature.note.editor.BlockEditorScreen
+import io.ak1.paper.feature.note.workspace.NoteWorkspace
 import io.ak1.paper.feature.note.image.ImageScreen
 import io.ak1.paper.feature.note.preview.PreviewScreen
 import io.ak1.paper.feature.note.versions.VersionHistoryScreen
@@ -88,20 +89,21 @@ fun RootComponent(startNoteId: String? = null) {
                 composable<NoteRoute> { entry ->
                     val route = entry.toRoute<NoteRoute>()
                     // Block-based editor is the note editor now; the legacy
-                    // NoteScreen remains in the codebase but unrouted.
-                    BlockEditorScreen(
+                    // NoteScreen remains in the codebase but unrouted. The
+                    // workspace adds a page-tree sidebar on wide windows.
+                    NoteWorkspace(
                         noteId = route.noteId,
                         folderId = route.folderId,
-                        onOpenDoodle = { doodleId ->
-                            navController.navigate(DoodleRoute(route.noteId, doodleId.orEmpty()))
+                        onOpenDoodle = { noteId, doodleId ->
+                            navController.navigate(DoodleRoute(noteId, doodleId.orEmpty()))
                         },
-                        onOpenImage = { chooser ->
-                            navController.navigate(ImageRoute(route.noteId, chooser.name))
+                        onOpenImage = { noteId, chooser ->
+                            navController.navigate(ImageRoute(noteId, chooser.name))
                         },
-                        onOpenPreview = { index ->
-                            navController.navigate(PreviewRoute(route.noteId, index))
+                        onOpenPreview = { noteId, index ->
+                            navController.navigate(PreviewRoute(noteId, index))
                         },
-                        onOpenPage = { childNoteId -> navController.navigate(NoteRoute(childNoteId)) },
+                        onOpenPageExternal = { childNoteId -> navController.navigate(NoteRoute(childNoteId)) },
                         onOpenHistory = { noteId -> navController.navigate(VersionHistoryRoute(noteId)) },
                         backPress = { navController.navigateUp() },
                     )

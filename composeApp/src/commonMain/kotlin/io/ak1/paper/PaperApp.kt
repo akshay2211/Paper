@@ -25,6 +25,7 @@ import io.ak1.paper.feature.home.HomeScreen
 import io.ak1.paper.feature.note.doodle.DoodleScreen
 import io.ak1.paper.feature.note.editor.BLOCK_LAB_NOTE_ID
 import io.ak1.paper.feature.note.editor.BlockEditorScreen
+import io.ak1.paper.feature.note.workspace.NoteWorkspace
 import io.ak1.paper.feature.note.preview.PreviewScreen
 import io.ak1.paper.feature.note.versions.VersionHistoryScreen
 import io.ak1.paper.feature.search.SearchScreen
@@ -77,17 +78,17 @@ fun PaperApp() {
                 }
                 composable<NoteRoute> { entry ->
                     val route = entry.toRoute<NoteRoute>()
-                    BlockEditorScreen(
+                    NoteWorkspace(
                         noteId = route.noteId,
                         folderId = route.folderId,
-                        onOpenDoodle = { doodleId ->
-                            navController.navigate(DoodleRoute(route.noteId, doodleId.orEmpty()))
+                        onOpenDoodle = { noteId, doodleId ->
+                            navController.navigate(DoodleRoute(noteId, doodleId.orEmpty()))
                         },
-                        onOpenImage = { /* no capture seam on these platforms */ },
-                        onOpenPreview = { index ->
-                            navController.navigate(PreviewRoute(route.noteId, index))
+                        onOpenImage = { _, _ -> /* no capture seam on these platforms */ },
+                        onOpenPreview = { noteId, index ->
+                            navController.navigate(PreviewRoute(noteId, index))
                         },
-                        onOpenPage = { childNoteId -> navController.navigate(NoteRoute(childNoteId)) },
+                        onOpenPageExternal = { childNoteId -> navController.navigate(NoteRoute(childNoteId)) },
                         onOpenHistory = { noteId -> navController.navigate(VersionHistoryRoute(noteId)) },
                         backPress = { navController.navigateUp() },
                     )

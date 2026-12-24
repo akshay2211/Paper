@@ -216,8 +216,11 @@ fun BlockEditorScreen(
     backPress: () -> Unit,
     /** Folder a brand-new note lands in; an existing note keeps its own. */
     folderId: String = DEFAULT_FOLDER_ID,
+    modifier: Modifier = Modifier,
 ) {
-    val viewModel = koinViewModel<BlockEditorViewModel>(parameters = { parametersOf(noteId, folderId) })
+    // Keyed by noteId so a two-pane host swapping the shown page gets a fresh
+    // editor+ViewModel per note instead of reusing the previous note's state.
+    val viewModel = koinViewModel<BlockEditorViewModel>(key = noteId, parameters = { parametersOf(noteId, folderId) })
     val loading by viewModel.loading.collectAsState()
     val media by viewModel.media.collectAsState()
     val editor = viewModel.editor
@@ -247,7 +250,7 @@ fun BlockEditorScreen(
     PlatformBackHandler(enabled = true) { saveAndExit() }
 
     androidx.compose.material3.Scaffold(
-        modifier = Modifier.statusBarsPadding(),
+        modifier = modifier.statusBarsPadding(),
         topBar = {
             TopAppBar(
                 title = {
