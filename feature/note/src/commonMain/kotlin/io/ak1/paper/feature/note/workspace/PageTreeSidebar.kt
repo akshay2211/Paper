@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,8 +30,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
+import io.ak1.paper.domain.model.Note
 import io.ak1.paper.domain.repository.NotesRepository
 import io.ak1.paper.feature.note.editor.pageTitleOf
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /**
@@ -50,6 +54,7 @@ fun PageTreeSidebar(
     modifier: Modifier = Modifier,
 ) {
     val notesRepository = koinInject<NotesRepository>()
+    val scope = rememberCoroutineScope()
     var tree by remember(documentNoteId) { mutableStateOf<PageTree?>(null) }
     var expanded by remember(documentNoteId) { mutableStateOf(emptySet<String>()) }
 
@@ -64,6 +69,18 @@ fun PageTreeSidebar(
         // collapse choices.
         if (expanded.isEmpty()) expanded = loaded.titles.keys.toSet()
         tree = loaded
+    }
+
+    // Create a blank sub-page under [parentId] (inheriting its folder), reveal
+    // the branch, and open it. The selection change reloads the tree.
+    fun addPageUnder(parentId: String) {
+        scope.launch {
+            val folder = notesRepository.getNote(parentId)?.note?.folderId ?: DEFAULT_FOLDER_ID
+            val child = Note(folderId = folder, description = "", parentNoteId = parentId)
+            notesRepository.create(child)
+            expanded = expanded + parentId
+            onSelect(child.noteId)
+        }
     }
 
     val nodes = tree?.flatten(expanded).orEmpty()
@@ -90,6 +107,7 @@ fun PageTreeSidebar(
                         if (!add(node.noteId)) remove(node.noteId)
                     }
                 },
+                onAddChild = { addPageUnder(node.noteId) },
             )
         }
     }
@@ -101,6 +119,7 @@ private fun PageTreeRow(
     selected: Boolean,
     onSelect: () -> Unit,
     onToggle: () -> Unit,
+    onAddChild: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -109,7 +128,7 @@ private fun PageTreeRow(
             .clip(RoundedCornerShape(8.dp))
             .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
             .clickable(onClick = onSelect)
-            .padding(start = (8 + node.depth * 16).dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
+            .padding(start = (8 + node.depth * 16).dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (node.hasChildren) {
@@ -137,6 +156,18 @@ private fun PageTreeRow(
             },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        // Trailing affordance: add a sub-page under this row.
+        Text(
+            text = "＋",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 16.sp,
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(onClick = onAddChild)
+                .semantics { contentDescription = "Add sub-page" }
+                .padding(horizontal = 6.dp, vertical = 2.dp),
         )
     }
 }

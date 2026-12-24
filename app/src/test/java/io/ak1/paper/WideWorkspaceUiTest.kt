@@ -1,6 +1,7 @@
 package io.ak1.paper
 
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
@@ -59,6 +60,19 @@ class WideWorkspaceUiTest : PaperUiTest() {
 
         // The detail editor now holds the child's text (editable field).
         waitForText("Child page one")
+    }
+
+    @Test
+    fun addingASubPageFromTheSidebarCreatesAndOpensIt() {
+        openDocumentWithAChild()
+        composeRule.waitUntil(5_000) { sidebarShows("Child page one") }
+
+        // The row ＋ adds a sub-page under that row; first row is the document root.
+        composeRule.onAllNodesWithContentDescription("Add sub-page", useUnmergedTree = true)
+            .onFirst().performClick()
+
+        // The new blank page shows as "Untitled" and is now the selection.
+        composeRule.waitUntil(5_000) { sidebarShows("Untitled") }
     }
 
     @Test
