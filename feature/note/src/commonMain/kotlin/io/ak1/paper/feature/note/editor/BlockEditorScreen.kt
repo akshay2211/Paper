@@ -1378,7 +1378,9 @@ private fun EditorFloatingToolbar(
     val span = focused?.state?.currentSpanStyle
 
     Surface(
-        modifier = modifier,
+        // Expanded, the pill spans the width so the scrolling rail can't push
+        // the always-visible +/toggle off-screen; collapsed, it hugs them.
+        modifier = modifier.then(if (expanded) Modifier.fillMaxWidth() else Modifier),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shadowElevation = 6.dp,
@@ -1390,6 +1392,8 @@ private fun EditorFloatingToolbar(
         ) {
             AnimatedVisibility(
                 visible = expanded,
+                // Take only the leftover width (after +/toggle) and scroll within it.
+                modifier = Modifier.weight(1f, fill = false),
                 enter = expandHorizontally() + fadeIn(),
                 exit = shrinkHorizontally() + fadeOut(),
             ) {

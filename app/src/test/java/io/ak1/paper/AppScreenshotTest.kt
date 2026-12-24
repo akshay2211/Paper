@@ -52,6 +52,18 @@ class AppScreenshotTest : PaperUiTest() {
     }
 
     @Test
+    fun noteEditorToolbarExpanded() {
+        composeRule.onNodeWithContentDescription("New note").performClick()
+        waitForContentDescription("Save note")
+        waitForEditorField()
+        composeRule.onNode(hasSetTextAction(), useUnmergedTree = true).performTextInput("Formatting demo")
+        waitForText("Formatting demo")
+        composeRule.onNodeWithContentDescription("Formatting").performClick()
+        waitForContentDescription("Hide formatting")
+        capture("note_editor_toolbar_expanded")
+    }
+
+    @Test
     fun searchResults() {
         seedNote("apple pie recipe")
         waitForText("apple pie recipe")
