@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.ak1.paper.core.designsystem.PaperDarkTheme
 import io.ak1.paper.domain.model.ImageChooserType
 import io.ak1.paper.feature.note.editor.BlockEditorScreen
 
@@ -44,6 +45,7 @@ fun NoteWorkspace(
     backPress: () -> Unit,
     wideThreshold: Dp = WIDE_WORKSPACE_THRESHOLD,
 ) {
+    PaperDarkTheme {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth < wideThreshold) {
             BlockEditorScreen(
@@ -84,5 +86,6 @@ fun NoteWorkspace(
                 }
             }
         }
+    }
     }
 }

@@ -113,6 +113,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
 import com.mohamedrejeb.richeditor.ui.BasicRichTextEditor
+import io.ak1.paper.core.designsystem.PaperDarkTheme
 import io.ak1.paper.core.ui.PaperIconButton
 import io.ak1.paper.core.ui.generated.resources.Res
 import io.ak1.paper.core.ui.generated.resources.ic_back
@@ -249,6 +250,7 @@ fun BlockEditorScreen(
 
     PlatformBackHandler(enabled = true) { saveAndExit() }
 
+    PaperDarkTheme {
     androidx.compose.material3.Scaffold(
         modifier = modifier.statusBarsPadding(),
         topBar = {
@@ -551,6 +553,7 @@ fun BlockEditorScreen(
                 pagePendingDelete = null
             },
         )
+    }
     }
 }
 
