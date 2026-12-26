@@ -46,7 +46,9 @@ import kotlin.uuid.Uuid
 fun RootComponent(startNoteId: String? = null) {
     val isDark = isSystemInDarkThemeCustom()
     val uriHandler = LocalUriHandler.current
-    PaperTheme(isDark) {
+    // Full dark continuity: the whole app renders dark (home and editor apply
+    // their own dark schemes on top). The light palette is retired for now.
+    PaperTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.background) {
           CompositionLocalProvider(
               LocalDoodleRenderer provides { rawText, modifier -> DoodleStrokesView(rawText, modifier) },
