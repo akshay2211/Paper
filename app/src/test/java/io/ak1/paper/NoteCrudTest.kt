@@ -7,8 +7,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
 import io.ak1.paper.domain.repository.NotesRepository
 import io.ak1.paper.feature.note.AUTOSAVE_DEBOUNCE_MS
 import kotlinx.coroutines.flow.first
@@ -66,11 +66,9 @@ class NoteCrudTest : PaperUiTest() {
 
         composeRule.onNodeWithContentDescription("Save note").performClick()
 
-        // back on home, still in the empty state (3 layered placeholder images)
+        // back on home, in the empty state
         waitForText("Paper")
-        composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithContentDescription("image").fetchSemanticsNodes().size == 3
-        }
+        waitForText("Tap the feather")
     }
 
     @Test
@@ -124,11 +122,11 @@ class NoteCrudTest : PaperUiTest() {
     }
 
     @Test
-    fun swipeToDeleteShowsUndoSnackbar() {
+    fun longPressToDeleteShowsUndoSnackbar() {
         seedNote("swiped away")
         waitForText("swiped away")
 
-        composeRule.onNodeWithText("swiped away", substring = true).performTouchInput { swipeLeft() }
+        composeRule.onNodeWithText("swiped away", substring = true).performTouchInput { longClick() }
 
         waitForText("Note deleted")
         waitForTextGone("swiped away")

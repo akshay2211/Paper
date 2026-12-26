@@ -52,6 +52,15 @@ class AppScreenshotTest : PaperUiTest() {
     }
 
     @Test
+    fun homeChecklistCard() {
+        val now = System.currentTimeMillis()
+        seedNote("Plan for the day\n[x] Buy food\n[ ] Gym\n[ ] Invest", updatedOn = now - 90_000)
+        seedNote("Weekend trip ideas\nGokarna beaches and a scooter rental", updatedOn = now - 150_000)
+        waitForText("Plan for the day")
+        capture("home_checklist_card")
+    }
+
+    @Test
     fun noteEditorToolbarExpanded() {
         composeRule.onNodeWithContentDescription("New note").performClick()
         waitForContentDescription("Save note")

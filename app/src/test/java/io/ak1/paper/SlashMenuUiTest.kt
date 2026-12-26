@@ -29,8 +29,9 @@ class SlashMenuUiTest : PaperUiTest() {
         typeInEditor("Big title")
         composeRule.onNodeWithContentDescription("Save note").performClick()
 
-        // persisted as a heading: the derived description carries the # prefix
-        waitForText("# Big title")
+        // Persisted and shown on home. The card cleans the "# " heading marker
+        // from the title, so it reads "Big title".
+        waitForText("Big title")
     }
 
     @Test

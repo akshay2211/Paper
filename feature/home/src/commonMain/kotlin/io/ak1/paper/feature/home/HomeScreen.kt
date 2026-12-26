@@ -3,8 +3,15 @@
 package io.ak1.paper.feature.home
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import io.ak1.paper.feature.home.ui.HomeDarkContent
+import io.ak1.paper.feature.home.ui.HomeDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -115,19 +122,14 @@ fun HomeScreen(
             SnackbarResult.Dismissed -> homeViewModel.onEvent(HomeEvent.DismissUndo)
         }
     }
-    val randomInt = koinInject<Int>()
     val appName = stringResource(Res.string.app_name)
     val defaultFolderName = stringResource(Res.string.default_folder_name)
-
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val accent = warmAccentColors[randomInt % warmAccentColors.size]
-    val headerColor = accent[if (isDark) lighterToneIndex else darkerToneIndex]
-    val tintColor = accent[if (isDark) darkerToneIndex else lighterToneIndex]
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var folderDialog by remember { mutableStateOf<FolderDialog?>(null) }
 
+    HomeDarkTheme {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -160,63 +162,36 @@ fun HomeScreen(
             }
         },
     ) {
-        Scaffold(
-            modifier = Modifier
-                .navigationBarsPadding()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            topBar = {
-                LargeTopAppBar(
-                    title = {
-                        Text(
-                            // The default folder keeps the wordmark; a selected
-                            // folder titles the screen with its own name.
-                            text = if (uiState.isDefaultFolder) appName else uiState.selectedFolder?.name ?: appName,
-                            style = MaterialTheme.typography.displaySmall,
-                            color = headerColor,
-                            fontFamily = FontFamily(Font(Res.font.lavishly_yours_regular)),
-                        )
-                    },
-                    navigationIcon = {
-                        PaperIconButton(icon = Res.drawable.ic_folder, contentDescription = "Folders") {
-                            scope.launch { drawerState.open() }
-                        }
-                    },
-                    actions = {
-                        if (aiAvailable) {
-                            PaperIconButton(icon = Res.drawable.ic_sparkle, contentDescription = "Ask your notes", onClick = onAsk)
-                        }
-                        PaperIconButton(icon = Res.drawable.ic_search, contentDescription = "Search", onClick = onSearch)
-                        PaperIconButton(icon = Res.drawable.ic_more, contentDescription = "Settings", onClick = onSettings)
-                    },
-                    scrollBehavior = scrollBehavior,
-                )
-            },
-            floatingActionButton = {
-                FloatingActionButton(
-                    modifier = Modifier.navigationBarsPadding(),
-                    onClick = { onNewNote(uiState.selectedFolderId) },
-                    shape = fabShape,
-                    containerColor = headerColor,
-                ) {
-                    Image(
-                        painter = painterResource(Res.drawable.ic_feather),
-                        contentDescription = "New note",
-                        colorFilter = ColorFilter.tint(tintColor),
-                    )
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val columns = when {
+                    maxWidth < 600.dp -> 2
+                    maxWidth < 840.dp -> 3
+                    else -> 4
                 }
-            },
-        ) { paddingValues ->
-            NotesListComponent(
-                notes = uiState.notes,
-                isEmpty = uiState.isEmpty,
-                headerColor = headerColor,
-                scrollState = scrollState,
-                padding = paddingValues,
-                emptyHint = stringResource(Res.string.empty_notes_hint),
-                pendingSyncNoteIds = uiState.pendingSyncNoteIds,
-                onDelete = { homeViewModel.onEvent(HomeEvent.DeleteNote(it)) },
-                onClick = { onOpenNote(it.note.noteId) },
+                HomeDarkContent(
+                    title = if (uiState.isDefaultFolder) appName else uiState.selectedFolder?.name ?: appName,
+                    folders = uiState.folders,
+                    selectedFolderId = uiState.selectedFolderId,
+                    defaultFolderName = defaultFolderName,
+                    notes = uiState.notes,
+                    emptyHint = stringResource(Res.string.empty_notes_hint),
+                    columns = columns,
+                    aiAvailable = aiAvailable,
+                    pendingSyncNoteIds = uiState.pendingSyncNoteIds,
+                    onSelectFolder = { homeViewModel.onEvent(HomeEvent.SelectFolder(it)) },
+                    onOpenNote = { onOpenNote(it.note.noteId) },
+                    onDeleteNote = { homeViewModel.onEvent(HomeEvent.DeleteNote(it)) },
+                    onOpenFolders = { scope.launch { drawerState.open() } },
+                    onSettings = onSettings,
+                    onAsk = onAsk,
+                    onNewNote = { onNewNote(uiState.selectedFolderId) },
+                    onSearch = onSearch,
+                )
+            }
+            SnackbarHost(
+                snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
             )
         }
     }
@@ -265,6 +240,7 @@ fun HomeScreen(
             }
         }
         null -> {}
+    }
     }
 }
 
