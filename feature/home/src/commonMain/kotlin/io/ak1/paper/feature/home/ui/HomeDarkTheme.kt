@@ -39,11 +39,17 @@ object HomeTokens {
     val DotAlpha = 0.06f
 }
 
-/** Palette A's three card fills — coral · lime · sky. Cards pick by index, wrapping. */
+/**
+ * Palette A's three card fills — coral · lime · sky — softened into a calmer,
+ * cohesive "sticky-note" set. The full-saturation accents read loud and clash on
+ * the near-white home ground (worst: acid lime next to coral); these keep the
+ * same hue identity as the brand accents but drop chroma and lift value so the
+ * cards sit calmly on cream and still pop on navy. Cards pick by index, wrapping.
+ */
 val cardPalette = listOf(
-    CardColors(Color(0xFFF97068), Color(0xFF2E130F), Color(0xFFE35B52)), // coral
-    CardColors(Color(0xFFD1D646), Color(0xFF23250A), Color(0xFFB8BE38)), // lime
-    CardColors(Color(0xFF57C4E5), Color(0xFF062530), Color(0xFF42AED0)), // sky
+    CardColors(Color(0xFFEF978C), Color(0xFF3A130E), Color(0xFFE07E73)), // coral
+    CardColors(Color(0xFFD2D98A), Color(0xFF2A2D0A), Color(0xFFBEC45F)), // lime
+    CardColors(Color(0xFF87CCE0), Color(0xFF0A2A35), Color(0xFF65BBD2)), // sky
 )
 
 val LocalCardPalette = staticCompositionLocalOf { cardPalette }
