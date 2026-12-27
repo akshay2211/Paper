@@ -164,7 +164,9 @@ private fun ChecklistBody(items: List<Pair<Boolean, String>>, colors: CardColors
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(50))
-                    .background(colors.controlTint.copy(alpha = 0.45f))
+                    // Frosted-light pill so the dark label + checkbox stay high
+                    // contrast on any card colour (the darker-tint pill blended in).
+                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.34f))
                     .padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
