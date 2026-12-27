@@ -39,68 +39,68 @@ object HomeTokens {
     val DotAlpha = 0.06f
 }
 
-/** The five card fills sampled from the reference; cards pick by index, wrapping. */
+/** Palette A's three card fills — coral · lime · sky. Cards pick by index, wrapping. */
 val cardPalette = listOf(
-    CardColors(Color(0xFFE07A5A), Color(0xFF231410), Color(0xFFC96A4B)), // coral
-    CardColors(Color(0xFFF3D250), Color(0xFF231D08), Color(0xFFD9B93F)), // yellow
-    CardColors(Color(0xFFF2EAC8), Color(0xFF232010), Color(0xFFD9D0A8)), // cream
-    CardColors(Color(0xFFA6D46C), Color(0xFF17230C), Color(0xFF8ABD52)), // green
-    CardColors(Color(0xFF9CB9E6), Color(0xFF101C2C), Color(0xFF7E9ED0)), // blue
+    CardColors(Color(0xFFF97068), Color(0xFF2E130F), Color(0xFFE35B52)), // coral
+    CardColors(Color(0xFFD1D646), Color(0xFF23250A), Color(0xFFB8BE38)), // lime
+    CardColors(Color(0xFF57C4E5), Color(0xFF062530), Color(0xFF42AED0)), // sky
 )
 
 val LocalCardPalette = staticCompositionLocalOf { cardPalette }
 
 private val HomeDarkColors = darkColorScheme(
-    background = Color(0xFF0E0E0F),
-    onBackground = Color(0xFFF4F1EC),
-    surface = Color(0xFF0E0E0F),
-    onSurface = Color(0xFFF4F1EC),
-    surfaceVariant = Color(0xFF26262A),
-    onSurfaceVariant = Color(0xFFBDBAC2),
-    surfaceContainerLowest = Color(0xFF0A0A0B),
-    surfaceContainerLow = Color(0xFF131315),
-    surfaceContainer = Color(0xFF17171A),
-    surfaceContainerHigh = Color(0xFF1F1F22),
-    surfaceContainerHighest = Color(0xFF26262A),
-    primary = Color(0xFFE07A5A),
-    onPrimary = Color(0xFF231410),
-    primaryContainer = Color(0xFFE07A5A),
-    onPrimaryContainer = Color(0xFF231410),
-    secondary = Color(0xFFC7CBD4),
-    onSecondary = Color(0xFF1A1C20),
-    outline = Color(0xFF55555A),
-    outlineVariant = Color(0xFF2C2C30),
+    background = Color(0xFF212738),
+    onBackground = Color(0xFFEDF2EF),
+    surface = Color(0xFF212738),
+    onSurface = Color(0xFFEDF2EF),
+    surfaceVariant = Color(0xFF39415A),
+    onSurfaceVariant = Color(0xFFB9C1D6),
+    surfaceContainerLowest = Color(0xFF181D2B),
+    surfaceContainerLow = Color(0xFF242B3D),
+    surfaceContainer = Color(0xFF2A3146),
+    surfaceContainerHigh = Color(0xFF333B52),
+    surfaceContainerHighest = Color(0xFF3D4660),
+    primary = Color(0xFFF97068),
+    onPrimary = Color(0xFF3A0A06),
+    primaryContainer = Color(0xFF8C2F28),
+    onPrimaryContainer = Color(0xFFFFDAD5),
+    secondary = Color(0xFF57C4E5),
+    onSecondary = Color(0xFF042E3C),
+    secondaryContainer = Color(0xFF134E60),
+    onSecondaryContainer = Color(0xFFCDEBF6),
+    outline = Color(0xFF5C6680),
+    outlineVariant = Color(0xFF343C52),
     error = Color(0xFFFFB4AB),
-    onError = Color(0xFF231410),
+    onError = Color(0xFF3A0A06),
 )
 
 private val HomeLightColors = lightColorScheme(
-    background = Color(0xFFFBF3E6),
-    onBackground = Color(0xFF231A12),
-    surface = Color(0xFFFBF3E6),
-    onSurface = Color(0xFF231A12),
-    surfaceVariant = Color(0xFFEFE2D2),
-    onSurfaceVariant = Color(0xFF574A3C),
+    background = Color(0xFFEDF2EF),
+    onBackground = Color(0xFF212738),
+    surface = Color(0xFFEDF2EF),
+    onSurface = Color(0xFF212738),
+    surfaceVariant = Color(0xFFDDE3E4),
+    onSurfaceVariant = Color(0xFF454B52),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF8EFE1),
-    surfaceContainer = Color(0xFFF3E9DA),
-    surfaceContainerHigh = Color(0xFFEDE2D1),
-    surfaceContainerHighest = Color(0xFFE7DBC8),
-    primary = Color(0xFFB5431E),
+    surfaceContainerLow = Color(0xFFE7ECEC),
+    surfaceContainer = Color(0xFFE1E7E7),
+    surfaceContainerHigh = Color(0xFFDBE1E2),
+    surfaceContainerHighest = Color(0xFFD6DCDD),
+    primary = Color(0xFFF97068),
     onPrimary = Color(0xFFFFFFFF),
-    secondary = Color(0xFF77574A),
+    secondary = Color(0xFF2E7E97),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFF7DFD2),
-    onSecondaryContainer = Color(0xFF2C160D),
-    outline = Color(0xFF897868),
-    outlineVariant = Color(0xFFD6C6B4),
+    secondaryContainer = Color(0xFFCDEBF6),
+    onSecondaryContainer = Color(0xFF071F28),
+    outline = Color(0xFF8A9199),
+    outlineVariant = Color(0xFFCAD2D6),
     error = Color(0xFFBA1A1A),
     onError = Color(0xFFFFFFFF),
 )
 
 /**
- * The card-sheet home theme: colourful cards + Outfit type, on a true-black
- * (dark) or warm-cream (light) surface following the app's [LocalPaperDark]
+ * The card-sheet home theme: coral/lime/sky cards + Outfit type, on a navy
+ * (night) or near-white (day) surface following the app's [LocalPaperDark]
  * preference. The card palette is shared across both modes.
  */
 @Composable

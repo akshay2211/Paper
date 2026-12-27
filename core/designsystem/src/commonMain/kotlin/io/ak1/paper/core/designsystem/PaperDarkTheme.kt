@@ -11,8 +11,8 @@ import androidx.compose.ui.graphics.Color
 // on cream) rather than the coral accent — which also fixes the earlier low-
 // contrast note-text flaw in both modes.
 private val EditorDarkColors = darkColorScheme(
-    primary = Color(0xFFECE1D4),
-    onPrimary = Color(0xFF15120F),
+    primary = Color(0xFFEDF2EF),
+    onPrimary = Color(0xFF212738),
     primaryContainer = md_theme_dark_primaryContainer,
     onPrimaryContainer = md_theme_dark_onPrimaryContainer,
     secondary = md_theme_dark_secondary,
@@ -46,7 +46,7 @@ private val EditorDarkColors = darkColorScheme(
 )
 
 private val EditorLightColors = lightColorScheme(
-    primary = Color(0xFF231A12),
+    primary = Color(0xFF212738),
     onPrimary = md_theme_light_background,
     primaryContainer = md_theme_light_primaryContainer,
     onPrimaryContainer = md_theme_light_onPrimaryContainer,
