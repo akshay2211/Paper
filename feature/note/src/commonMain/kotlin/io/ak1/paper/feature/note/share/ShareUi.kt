@@ -16,10 +16,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +41,7 @@ import io.ak1.paper.core.ui.generated.resources.Res
 import io.ak1.paper.core.ui.generated.resources.ic_share
 import io.ak1.paper.domain.collab.CollabBackend
 import io.ak1.paper.domain.collab.Collaborator
+import io.ak1.paper.domain.share.PublicLink
 import io.ak1.paper.domain.share.ShareBackend
 import io.ak1.paper.domain.share.ShareLink
 import io.ak1.paper.domain.share.ShareRole
@@ -67,6 +70,8 @@ private fun ShareSheet(noteId: String, backend: ShareBackend, onDismiss: () -> U
     val clipboard = LocalClipboardManager.current
     var role by remember { mutableStateOf(ShareRole.VIEWER) }
     var link by remember { mutableStateOf<ShareLink?>(null) }
+    var publicLink by remember { mutableStateOf<PublicLink?>(null) }
+    LaunchedEffect(noteId) { publicLink = backend.publicLink(noteId) }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
@@ -90,6 +95,39 @@ private fun ShareSheet(noteId: String, backend: ShareBackend, onDismiss: () -> U
             ) {
                 Action("Create link") { scope.launch { link = backend.share(noteId, role) } }
                 link?.let { l -> Action("Copy") { clipboard.setText(AnnotatedString(l.url)) } }
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 18.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            Text("Publish to web", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = "Anyone with the link can read this note in a browser — no account or app.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            val published = publicLink?.published == true
+            if (published) {
+                Text(
+                    text = publicLink!!.url,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (published) {
+                    Action("Copy") { clipboard.setText(AnnotatedString(publicLink!!.url)) }
+                    Action("Unpublish") {
+                        scope.launch { backend.unpublish(noteId); publicLink = null }
+                    }
+                } else {
+                    Action("Publish") { scope.launch { publicLink = backend.publish(noteId) } }
+                }
             }
         }
     }
