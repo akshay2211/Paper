@@ -129,6 +129,8 @@ import io.ak1.paper.domain.model.DEFAULT_FOLDER_ID
 import io.ak1.paper.domain.model.ImageChooserType
 import io.ak1.paper.feature.note.options.NoteOptionsSheet
 import io.ak1.paper.feature.note.platform.PlatformBackHandler
+import io.ak1.paper.feature.note.share.CollaboratorPresence
+import io.ak1.paper.feature.note.share.ShareAffordance
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -280,6 +282,10 @@ fun BlockEditorScreen(
                     PaperIconButton(icon = Res.drawable.ic_back, contentDescription = "Back", onClick = ::saveAndExit)
                 },
                 actions = {
+                    // Both render only when a real share/collab backend is bound
+                    // (invisible in the open-source build).
+                    CollaboratorPresence(noteId)
+                    ShareAffordance(noteId)
                     PaperIconButton(icon = Res.drawable.ic_check, contentDescription = "Save note", onClick = ::saveAndExit)
                     PaperIconButton(icon = Res.drawable.ic_trash, contentDescription = "Delete note") {
                         setShowDeleteDialog(true)
