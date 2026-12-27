@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import io.ak1.paper.feature.home.ui.HomeDarkContent
-import io.ak1.paper.feature.home.ui.HomeDarkTheme
+import io.ak1.paper.feature.home.ui.HomeTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -129,7 +129,7 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     var folderDialog by remember { mutableStateOf<FolderDialog?>(null) }
 
-    HomeDarkTheme {
+    HomeTheme {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {

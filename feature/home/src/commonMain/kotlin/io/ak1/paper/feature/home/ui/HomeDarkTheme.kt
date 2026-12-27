@@ -3,9 +3,11 @@ package io.ak1.paper.feature.home.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import io.ak1.paper.core.designsystem.LocalPaperDark
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -72,13 +74,37 @@ private val HomeDarkColors = darkColorScheme(
     onError = Color(0xFF231410),
 )
 
+private val HomeLightColors = lightColorScheme(
+    background = Color(0xFFFBF3E6),
+    onBackground = Color(0xFF231A12),
+    surface = Color(0xFFFBF3E6),
+    onSurface = Color(0xFF231A12),
+    surfaceVariant = Color(0xFFEFE2D2),
+    onSurfaceVariant = Color(0xFF574A3C),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF8EFE1),
+    surfaceContainer = Color(0xFFF3E9DA),
+    surfaceContainerHigh = Color(0xFFEDE2D1),
+    surfaceContainerHighest = Color(0xFFE7DBC8),
+    primary = Color(0xFFB5431E),
+    onPrimary = Color(0xFFFFFFFF),
+    secondary = Color(0xFF77574A),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFF7DFD2),
+    onSecondaryContainer = Color(0xFF2C160D),
+    outline = Color(0xFF897868),
+    outlineVariant = Color(0xFFD6C6B4),
+    error = Color(0xFFBA1A1A),
+    onError = Color(0xFFFFFFFF),
+)
+
 /**
- * Home-only dark theme: the colourful card-sheet look stays Material3 (dark
- * scheme + Outfit type + card palette) regardless of the app's light/dark
- * setting, so the rest of the app keeps the warm-paper theme.
+ * The card-sheet home theme: colourful cards + Outfit type, on a true-black
+ * (dark) or warm-cream (light) surface following the app's [LocalPaperDark]
+ * preference. The card palette is shared across both modes.
  */
 @Composable
-fun HomeDarkTheme(content: @Composable () -> Unit) {
+fun HomeTheme(content: @Composable () -> Unit) {
     val outfit = FontFamily(
         Font(Res.font.outfit_light, FontWeight.Light),
         Font(Res.font.outfit_regular, FontWeight.Normal),
@@ -100,7 +126,8 @@ fun HomeDarkTheme(content: @Composable () -> Unit) {
         labelMedium = base.labelMedium.copy(fontFamily = outfit, fontWeight = FontWeight.Medium),
         labelSmall = base.labelSmall.copy(fontFamily = outfit, fontWeight = FontWeight.Medium, fontSize = 11.sp),
     )
-    MaterialTheme(colorScheme = HomeDarkColors, typography = typography) {
+    val scheme = if (LocalPaperDark.current) HomeDarkColors else HomeLightColors
+    MaterialTheme(colorScheme = scheme, typography = typography) {
         CompositionLocalProvider(LocalCardPalette provides cardPalette, content = content)
     }
 }

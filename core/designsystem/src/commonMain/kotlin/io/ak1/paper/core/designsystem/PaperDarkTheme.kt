@@ -2,12 +2,14 @@ package io.ak1.paper.core.designsystem
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// Warm near-black editor scheme. `primary` is a warm off-white because the block
-// editor uses colorScheme.primary as its text/cursor/accent ink — on dark that
-// must read light, not coral. Surfaces reuse the warm-paper dark palette.
+// The block editor uses colorScheme.primary as its text/cursor/accent ink, so
+// `primary` must be the readable ink for the mode (near-white on dark, near-black
+// on cream) rather than the coral accent — which also fixes the earlier low-
+// contrast note-text flaw in both modes.
 private val EditorDarkColors = darkColorScheme(
     primary = Color(0xFFECE1D4),
     onPrimary = Color(0xFF15120F),
@@ -43,15 +45,50 @@ private val EditorDarkColors = darkColorScheme(
     surfaceContainerHighest = md_theme_dark_surfaceContainerHighest,
 )
 
+private val EditorLightColors = lightColorScheme(
+    primary = Color(0xFF231A12),
+    onPrimary = md_theme_light_background,
+    primaryContainer = md_theme_light_primaryContainer,
+    onPrimaryContainer = md_theme_light_onPrimaryContainer,
+    secondary = md_theme_light_secondary,
+    onSecondary = md_theme_light_onSecondary,
+    secondaryContainer = md_theme_light_secondaryContainer,
+    onSecondaryContainer = md_theme_light_onSecondaryContainer,
+    tertiary = md_theme_light_tertiary,
+    onTertiary = md_theme_light_onTertiary,
+    tertiaryContainer = md_theme_light_tertiaryContainer,
+    onTertiaryContainer = md_theme_light_onTertiaryContainer,
+    error = md_theme_light_error,
+    errorContainer = md_theme_light_errorContainer,
+    onError = md_theme_light_onError,
+    onErrorContainer = md_theme_light_onErrorContainer,
+    background = md_theme_light_background,
+    onBackground = md_theme_light_onBackground,
+    surface = md_theme_light_surface,
+    onSurface = md_theme_light_onSurface,
+    surfaceVariant = md_theme_light_surfaceVariant,
+    onSurfaceVariant = md_theme_light_onSurfaceVariant,
+    outline = md_theme_light_outline,
+    outlineVariant = md_theme_light_outlineVariant,
+    inverseOnSurface = md_theme_light_inverseOnSurface,
+    inverseSurface = md_theme_light_inverseSurface,
+    scrim = md_theme_light_scrim,
+    surfaceContainerLowest = md_theme_light_surfaceContainerLowest,
+    surfaceContainerLow = md_theme_light_surfaceContainerLow,
+    surfaceContainer = md_theme_light_surfaceContainer,
+    surfaceContainerHigh = md_theme_light_surfaceContainerHigh,
+    surfaceContainerHighest = md_theme_light_surfaceContainerHighest,
+)
+
 /**
- * Always-dark wrapper for the note-editing surface, so moving from the dark
- * home into the editor stays continuous. Keeps the app's typography and shapes;
- * only the colour scheme flips. The rest of the app keeps [PaperTheme].
+ * Theme for the note-editing surface (editor, workspace, sidebar). Follows the
+ * app's light/dark preference via [LocalPaperDark], but swaps `primary` to the
+ * readable ink so note text stays legible in both modes.
  */
 @Composable
-fun PaperDarkTheme(content: @Composable () -> Unit) {
+fun PaperEditorTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = EditorDarkColors,
+        colorScheme = if (LocalPaperDark.current) EditorDarkColors else EditorLightColors,
         typography = Typography,
         shapes = Shapes,
         content = content,

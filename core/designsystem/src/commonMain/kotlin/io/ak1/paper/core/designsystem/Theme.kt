@@ -6,6 +6,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+
+/** Whether the app is in dark mode, so the home/editor sub-themes can follow the
+ * same preference as [PaperTheme] without threading a flag through every screen. */
+val LocalPaperDark = staticCompositionLocalOf { false }
 
 private val LightColorScheme = lightColorScheme(
     primary = md_theme_light_primary,
@@ -104,10 +110,12 @@ fun PaperTheme(
     val colorScheme = (if (dynamicColor) dynamicColorScheme(darkTheme) else null)
         ?: if (darkTheme) DarkColorScheme else LightColorScheme
     ApplyPlatformChrome(darkTheme)
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        shapes = Shapes,
-        content = content,
-    )
+    CompositionLocalProvider(LocalPaperDark provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            shapes = Shapes,
+            content = content,
+        )
+    }
 }
