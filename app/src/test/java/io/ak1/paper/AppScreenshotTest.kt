@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
 
@@ -23,7 +24,15 @@ class AppScreenshotTest : PaperUiTest() {
     private fun capture(name: String) {
         // onFirst: screens reached through the bottom sheet contribute a second root
         composeRule.onAllNodes(isRoot()).onFirst()
-            .captureRoboImage("src/test/screenshots/$name.png")
+            .captureRoboImage(
+                "src/test/screenshots/$name.png",
+                // Goldens are recorded on macOS but verified on Linux CI; Skia
+                // anti-aliases curves slightly differently per OS, so allow 1%
+                // changed pixels before failing. Real regressions blow past this.
+                roborazziOptions = RoborazziOptions(
+                    compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f),
+                ),
+            )
     }
 
     @Test

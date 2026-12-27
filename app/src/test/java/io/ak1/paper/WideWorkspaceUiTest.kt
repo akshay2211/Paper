@@ -80,6 +80,12 @@ class WideWorkspaceUiTest : PaperUiTest() {
         openDocumentWithAChild()
         composeRule.waitUntil(5_000) { sidebarShows("Child page one") }
         composeRule.onAllNodes(isRoot()).onFirst()
-            .captureRoboImage("src/test/screenshots/workspace_wide.png")
+            .captureRoboImage(
+                "src/test/screenshots/workspace_wide.png",
+                // Same cross-OS anti-aliasing tolerance as AppScreenshotTest.
+                roborazziOptions = com.github.takahirom.roborazzi.RoborazziOptions(
+                    compareOptions = com.github.takahirom.roborazzi.RoborazziOptions.CompareOptions(changeThreshold = 0.01f),
+                ),
+            )
     }
 }
