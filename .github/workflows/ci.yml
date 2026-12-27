@@ -28,7 +28,7 @@ jobs:
           ./gradlew
           :domain:desktopTest :core:ui:desktopTest
           :feature:home:desktopTest :feature:search:desktopTest
-          :feature:note:testDebugUnitTest
+          :feature:note:desktopTest
 
       - name: Compose UI tests + screenshot verification
         run: ./gradlew :app:verifyRoborazziDebug
