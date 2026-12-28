@@ -18,6 +18,10 @@ import org.junit.Test
  *
  *   ./gradlew :app:recordRoborazziDebug   # (re)record goldens into src/test/screenshots
  *   ./gradlew :app:verifyRoborazziDebug   # fail on visual regressions
+ *
+ * Record and verify with -Ppaper.localModules=false when a local-modules/
+ * checkout exists: goldens must capture the open configuration CI builds —
+ * local modules add rows (e.g. Account/AI in settings) that CI never renders.
  */
 class AppScreenshotTest : PaperUiTest() {
 
