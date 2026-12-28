@@ -1,5 +1,6 @@
 *.iml
 .gradle
+.kotlin
 /local.properties
 /.idea/caches
 /.idea/libraries
@@ -13,3 +14,21 @@
 .externalNativeBuild
 .cxx
 local.properties
+/.idea/
+/domain/build/
+/data/build/
+/core/ui/build/
+/core/designsystem/build/
+/build-logic/convention/build/
+/feature/home/build/
+/feature/note/build/
+/feature/search/build/
+/feature/settings/build/
+/composeApp/build/
+/iosApp/build/
+xcuserdata/
+
+# Local-only notes
+/docs/private/
+# Local-only modules — optional, never part of the open-source build
+/local-modules/

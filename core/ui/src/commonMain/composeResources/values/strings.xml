@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">Paper</string>
+    <string name="image_desc">image</string>
+    <string name="deletion_confirmation">Remove saved note</string>
+    <string name="deletion_confirmation_doodle">Remove saved doodle</string>
+    <string name="note_removed">Note Deleted</string>
+    <string name="doodle_removed">Doodle Deleted</string>
+    <string name="settings_title">Settings</string>
+    <string name="light_mode_selected">Light mode is Selected</string>
+    <string name="dark_mode_selected">Dark mode is Selected</string>
+    <string name="default_theme">Default theme is Selected</string>
+    <string name="custom_theme">Custom theme is Selected</string>
+    <string name="media_deleted">Media is deleted</string>
+    <string name="default_note_text">"All our dreams can come true, if we have the courage to pursue them." – Walt Disney.</string>
+    <string name="default_note_text2">"If people are doubting how far you can go, go so far that you can't hear them anymore." – Michele Ruiz</string>
+    <string name="default_note_text3">"Write it. Shoot it. Publish it. Crochet it, sauté it, whatever. MAKE." – Joss Whedon</string>
+    <string name="take_photo">Take Photo</string>
+    <string name="add_image">Add Image</string>
+    <string name="add_doodle">Add Doodle</string>
+    <string name="add_page">New page</string>
+    <string name="folders">Folders</string>
+    <string name="default_folder_name">Notes</string>
+    <string name="new_folder">New folder</string>
+    <string name="rename_folder">Rename folder</string>
+    <string name="delete_folder">Delete folder</string>
+    <string name="folder_name_hint">Folder name</string>
+    <string name="delete_folder_message">Notes in this folder will move to Notes.</string>
+    <string name="chooser_title">Open with</string>
+    <string name="note_deleted">Note deleted</string>
+    <string name="undo">Undo</string>
+    <string name="empty_notes_hint">Tap the feather to write your first note</string>
+    <string name="empty_search_hint">No matching notes</string>
+</resources>

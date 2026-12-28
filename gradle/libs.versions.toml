@@ -1,0 +1,208 @@
+[versions]
+# Toolchain
+# AGP 9: built-in Kotlin (no kotlin-android plugin), KMP modules use
+# com.android.kotlin.multiplatform.library. Requires Gradle 9.1+, KSP 2.3.1+.
+agp = "9.4.0"
+kotlin = "2.5.0"
+# KSP uses standalone versioning since 2.3.0; 2.3.14 verified against Kotlin 2.4 and 2.5
+ksp = "2.3.14"
+
+# AndroidX
+coreKtx = "1.19.1"
+activityCompose = "1.13.0"
+lifecycle = "2.11.1"
+navigationCompose = "2.10.2"
+datastorePreferences = "1.3.0"
+
+# Compose (BOM pins ui / material3 / runtime — do not pin individually)
+composeBom = "2026.12.00"
+
+# Persistence (Room is KMP: android/ios/jvm — no wasmJs.
+# 2.8+ required for AutoMigration/AutoMigrationSpec on native targets.)
+room = "2.8.5"
+sqlite = "2.7.1"
+
+ # DI (Koin 4.x — multiplatform with koin-compose / koin-compose-viewmodel)
+koin = "4.2.2"
+
+# Async
+coroutines = "1.11.0"
+
+# Serialization
+kotlinxSerialization = "1.13.0"
+
+# Compose Multiplatform (for KMP-converted modules)
+composeMultiplatform = "1.13.0"
+# Individual CMP artifacts MUST match what the composeMultiplatform plugin resolves
+# (runtime/foundation/ui/components-resources = plugin version; material3 is on its
+# own release train). A mismatched generation compiles but js/wasm die at startup
+# with a skiko.mjs WebAssembly LinkError, because the Skiko web runtime ships with
+# the plugin. Bump these together with composeMultiplatform; verify with
+# :core:ui:dependencies --configuration desktopCompileClasspath.
+runtime = "1.13.0"
+foundation = "1.13.0"
+ui = "1.13.0"
+componentsResources = "1.13.0"
+material3 = "1.13.0"
+
+# JetBrains multiplatform lifecycle (androidx package names, KMP artifacts)
+jetbrainsLifecycle = "2.11.0"
+
+# JetBrains multiplatform navigation (androidx package names; publishes desktop/ios/js/wasmJs)
+jetbrainsNavigation = "2.10.0"
+
+# Image / Drawing (Coil 3.x — multiplatform)
+coil = "3.6.3"
+
+# Date/time (multiplatform — replaces android.text.format.DateUtils in shared code)
+kotlinxDatetime = "0.8.0"
+# drawbox 2.x is KMP (android/ios/jvm/js/wasmJs); legacy 1.x payloads are read
+# via feature:note's LegacyDoodlePayload migration (docs/doodle-payload.md).
+drawbox = "2.1.0"
+rangVikalp = "1.0.0-beta1"
+
+# Compose Material Navigation (replacement for accompanist-navigation-material)
+composeMaterialNavigation = "1.13.1"
+
+# Rich text editor (multiplatform — KMP-friendly, fits the Phase 4 direction)
+richeditorCompose = "1.2.1"
+
+# Accompanist (permissions is the only remaining piece)
+accompanist = "0.37.3"
+
+# Tests
+junit = "4.13.2"
+androidxJunit = "1.3.0"
+espresso = "3.7.0"
+robolectric = "4.18.1"
+roborazzi = "1.81.0"
+
+[libraries]
+# Core
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+
+# Compose
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { module = "androidx.compose.ui:ui" }
+androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-compose-runtime-livedata = { module = "androidx.compose.runtime:runtime-livedata" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+
+# Lifecycle
+androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-livedata-ktx = { module = "androidx.lifecycle:lifecycle-livedata-ktx", version.ref = "lifecycle" }
+
+# Navigation
+androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
+
+# Datastore (preferences-core is the KMP artifact — android/ios/jvm, no wasmJs)
+androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastorePreferences" }
+androidx-datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "datastorePreferences" }
+
+# JetBrains multiplatform lifecycle
+components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "componentsResources" }
+foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "foundation" }
+jetbrains-lifecycle-viewmodel = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel", version.ref = "jetbrainsLifecycle" }
+jetbrains-lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "jetbrainsLifecycle" }
+
+# JetBrains multiplatform navigation (type-safe NavHost in commonMain)
+jetbrains-navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "jetbrainsNavigation" }
+
+# Room
+androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
+androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
+
+# Koin (multiplatform-ready)
+koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
+koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
+koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
+koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
+
+# Coroutines
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+# Desktop: provides Dispatchers.Main on Swing/AWT (viewModelScope needs it)
+kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+
+# Image / Drawing (Coil 3 — multiplatform, new artifact namespace io.coil-kt.coil3:*)
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
+
+# Date/time (multiplatform)
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
+drawbox = { module = "io.ak1:drawbox", version.ref = "drawbox" }
+material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }
+runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "runtime" }
+rang-vikalp = { module = "io.ak1:rang-vikalp", version.ref = "rangVikalp" }
+
+# Serialization
+kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+
+# Compose Material Navigation (modal bottom sheets in nav graph — replaces accompanist-navigation-material)
+androidx-compose-material-navigation = { module = "androidx.compose.material:material-navigation", version.ref = "composeMaterialNavigation" }
+
+# Compose Rich Editor (markdown / html / styled text — multiplatform)
+richeditor-compose = { module = "com.mohamedrejeb.richeditor:richeditor-compose", version.ref = "richeditorCompose" }
+
+# Accompanist
+accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanist" }
+
+# Tests
+junit = { module = "junit:junit", version.ref = "junit" }
+androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxJunit" }
+androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
+roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
+roborazzi-junit-rule = { module = "io.github.takahirom.roborazzi:roborazzi-junit-rule", version.ref = "roborazzi" }
+koin-test = { module = "io.insert-koin:koin-test", version.ref = "koin" }
+
+# Gradle plugin artifacts (used only by build-logic convention plugins to apply them programmatically)
+android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+compose-compiler-gradle-plugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
+compose-multiplatform-gradle-plugin = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "composeMultiplatform" }
+ksp-gradle-plugin = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
+ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "ui" }
+
+[bundles]
+compose = [
+    "androidx-compose-ui",
+    "androidx-compose-ui-tooling-preview",
+    "androidx-compose-material3",
+    "androidx-compose-runtime-livedata",
+    "androidx-activity-compose",
+]
+lifecycle = [
+    "androidx-lifecycle-runtime-ktx",
+    "androidx-lifecycle-viewmodel-ktx",
+    "androidx-lifecycle-livedata-ktx",
+]
+room = [
+    "androidx-room-runtime",
+    "androidx-room-ktx",
+]
+accompanist = [
+    "accompanist-permissions",
+]
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+room = { id = "androidx.room", version.ref = "room" }
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
