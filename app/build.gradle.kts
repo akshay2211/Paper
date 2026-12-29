@@ -121,6 +121,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     // Robolectric-hosted compose + screenshot tests
     testImplementation(libs.robolectric)
+    testImplementation(libs.coil.core)
+    testImplementation(libs.coil.test)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)

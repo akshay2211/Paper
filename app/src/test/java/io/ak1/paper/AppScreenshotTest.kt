@@ -74,6 +74,29 @@ class AppScreenshotTest : PaperUiTest() {
     }
 
     @Test
+    fun homeImageCard() {
+        // Deterministic image loads: every request resolves to a flat sky fill,
+        // so the golden never depends on disk or network.
+        val engine = coil3.test.FakeImageLoaderEngine.Builder()
+            .default(coil3.ColorImage(0xFF57C4E5.toInt()))
+            .build()
+        @OptIn(coil3.annotation.DelicateCoilApi::class)
+        coil3.SingletonImageLoader.setUnsafe { context ->
+            coil3.ImageLoader.Builder(context).components { add(engine) }.build()
+        }
+        val now = System.currentTimeMillis()
+        val noteId = seedNote("Trip moodboard\nShots from the coast", updatedOn = now - 90_000)
+        val images = org.koin.core.context.GlobalContext.get()
+            .get<io.ak1.paper.domain.repository.ImageRepository>()
+        kotlinx.coroutines.runBlocking {
+            images.create(io.ak1.paper.domain.model.Image(attachedNoteId = noteId, uri = "fake://cover"))
+        }
+        waitForText("Trip moodboard")
+        advanceClock(500)
+        capture("home_image_card")
+    }
+
+    @Test
     fun noteEditorToolbarExpanded() {
         composeRule.onNodeWithContentDescription("New note").performClick()
         waitForContentDescription("Save note")
