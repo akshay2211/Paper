@@ -40,19 +40,21 @@ object HomeTokens {
 }
 
 /**
- * Palette A's three card fills — coral · lime · sky — softened into a calmer,
- * cohesive "sticky-note" set. The full-saturation accents read loud and clash on
- * the near-white home ground (worst: acid lime next to coral); these keep the
- * same hue identity as the brand accents but drop chroma and lift value so the
- * cards sit calmly on cream and still pop on navy. Cards pick by index, wrapping.
+ * One uniform card surface per mode, GoodNotes-style: white paper cards on the
+ * cream day ground, elevated navy cards at night. Rotating accent fills made
+ * the sheet read loud and busy; colour now stays in the accents (FAB, chips),
+ * not the note cards. Kept as a list so the grid's pick-by-index keeps working
+ * and a future accent variant stays a one-line change.
  */
-val cardPalette = listOf(
-    CardColors(Color(0xFFEF978C), Color(0xFF3A130E), Color(0xFFE07E73)), // coral
-    CardColors(Color(0xFFD2D98A), Color(0xFF2A2D0A), Color(0xFFBEC45F)), // lime
-    CardColors(Color(0xFF87CCE0), Color(0xFF0A2A35), Color(0xFF65BBD2)), // sky
+val lightCardPalette = listOf(
+    CardColors(container = Color(0xFFFFFFFF), onContainer = Color(0xFF212738), controlTint = Color(0xFFE4EAEA)),
 )
 
-val LocalCardPalette = staticCompositionLocalOf { cardPalette }
+val darkCardPalette = listOf(
+    CardColors(container = Color(0xFF2A3146), onContainer = Color(0xFFEDF2EF), controlTint = Color(0xFF3B445E)),
+)
+
+val LocalCardPalette = staticCompositionLocalOf { lightCardPalette }
 
 private val HomeDarkColors = darkColorScheme(
     background = Color(0xFF212738),
@@ -105,9 +107,9 @@ private val HomeLightColors = lightColorScheme(
 )
 
 /**
- * The card-sheet home theme: coral/lime/sky cards + Outfit type, on a navy
+ * The card-sheet home theme: uniform paper cards + Outfit type, on a navy
  * (night) or near-white (day) surface following the app's [LocalPaperDark]
- * preference. The card palette is shared across both modes.
+ * preference. Each mode gets its own card surface.
  */
 @Composable
 fun HomeTheme(content: @Composable () -> Unit) {
@@ -132,8 +134,10 @@ fun HomeTheme(content: @Composable () -> Unit) {
         labelMedium = base.labelMedium.copy(fontFamily = outfit, fontWeight = FontWeight.Medium),
         labelSmall = base.labelSmall.copy(fontFamily = outfit, fontWeight = FontWeight.Medium, fontSize = 11.sp),
     )
-    val scheme = if (LocalPaperDark.current) HomeDarkColors else HomeLightColors
+    val dark = LocalPaperDark.current
+    val scheme = if (dark) HomeDarkColors else HomeLightColors
+    val palette = if (dark) darkCardPalette else lightCardPalette
     MaterialTheme(colorScheme = scheme, typography = typography) {
-        CompositionLocalProvider(LocalCardPalette provides cardPalette, content = content)
+        CompositionLocalProvider(LocalCardPalette provides palette, content = content)
     }
 }
